@@ -91,6 +91,7 @@ export default {
     updates: {
       enabled: true,
       fallbackToCacheTimeout: 0,
+      url: 'https://u.expo.dev/02bf552a-305d-4712-9fd7-56094f729034'
     },
     runtimeVersion: {
       policy: 'appVersion'
