@@ -24,6 +24,7 @@ export default {
         NSCameraUsageDescription: 'This app uses the camera for virtual try-on and profile photos.',
         NSPhotoLibraryUsageDescription: 'This app accesses your photo library for profile pictures and product images.',
         NSLocationWhenInUseUsageDescription: 'This app uses location for delivery address verification.',
+        ITSAppUsesNonExemptEncryption: false,
         CFBundleURLTypes: [
           {
             CFBundleURLName: 'auth',
@@ -91,7 +92,8 @@ export default {
       }
     },
     updates: {
-      url: 'https://u.expo.dev/02bf552a-305d-4712-9fd7-56094f729034'
+      enabled: true,
+      fallbackToCacheTimeout: 0,
     },
     runtimeVersion: {
       policy: 'appVersion'
