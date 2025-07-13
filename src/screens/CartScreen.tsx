@@ -1,144 +1,210 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  TextInput,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, FONTS, SPACING, BORDER_RADIUS, SHADOWS } from '../constants/theme';
+import { COLORS, FONTS, SPACING, BORDER_RADIUS } from '../constants/theme';
+import { supabase } from '../lib/supabase';
+
+interface CartItem {
+  id: string;
+  product_id: string;
+  quantity: number;
+  product: {
+    name: string;
+    price: number;
+    images: string[];
+  };
+}
 
 export default function CartScreen({ navigation }: any) {
-  const [cartItems, setCartItems] = useState([
-    { id: 1, name: 'Elegant Evening Dress', price: 599, quantity: 1, size: 'M' },
-    { id: 2, name: 'Luxury Watch', price: 1299, quantity: 1, size: 'L' },
-  ]);
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const [couponCode, setCouponCode] = useState('');
+  useEffect(() => {
+    fetchCartItems();
+  }, []);
 
-  const updateQuantity = (id: number, newQuantity: number) => {
-    if (newQuantity < 1) return;
-    setCartItems(items =>
-      items.map(item =>
-        item.id === id ? { ...item, quantity: newQuantity } : item
-      )
-    );
+  const fetchCartItems = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        setCartItems([]);
+        setLoading(false);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from('cart_items')
+        .select(`
+          id,
+          quantity,
+          product_id,
+          products (
+            name,
+            price,
+            images
+          )
+        `)
+        .eq('user_id', user.id);
+
+      if (error) {
+        console.error('Error fetching cart:', error);
+        setCartItems([]);
+      } else {
+        // Transform the data to match CartItem interface
+        const transformedData = (data || []).map((item: any) => ({
+          id: item.id,
+          product_id: item.product_id,
+          quantity: item.quantity,
+          product: item.products
+        }));
+        setCartItems(transformedData);
+      }
+    } catch (error) {
+      console.error('Error:', error);
+      setCartItems([]);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const removeItem = (id: number) => {
-    setCartItems(items => items.filter(item => item.id !== id));
+  const updateQuantity = async (itemId: string, newQuantity: number) => {
+    if (newQuantity <= 0) {
+      await removeFromCart(itemId);
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('cart_items')
+        .update({ quantity: newQuantity })
+        .eq('id', itemId);
+
+      if (error) {
+        Alert.alert('Error', 'Failed to update quantity');
+      } else {
+        fetchCartItems();
+      }
+    } catch (error) {
+      Alert.alert('Error', 'Failed to update quantity');
+    }
   };
 
-  const subtotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-  const shipping = 15;
-  const total = subtotal + shipping;
+  const removeFromCart = async (itemId: string) => {
+    try {
+      const { error } = await supabase
+        .from('cart_items')
+        .delete()
+        .eq('id', itemId);
 
-  return (
-    <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Cart</Text>
-        <TouchableOpacity style={styles.iconButton}>
-          <Ionicons name="trash-outline" size={24} color={COLORS.text} />
-        </TouchableOpacity>
+      if (error) {
+        Alert.alert('Error', 'Failed to remove item');
+      } else {
+        fetchCartItems();
+      }
+    } catch (error) {
+      Alert.alert('Error', 'Failed to remove item');
+    }
+  };
+
+  const getTotalPrice = () => {
+    return cartItems.reduce((total, item) => {
+      return total + (item.product.price * item.quantity);
+    }, 0);
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.loadingText}>Loading cart...</Text>
       </View>
+    );
+  }
 
-      {cartItems.length > 0 ? (
-        <>
-          <ScrollView style={styles.cartItemsContainer} showsVerticalScrollIndicator={false}>
-            {cartItems.map((item) => (
-              <View key={item.id} style={styles.cartItem}>
-                <View style={styles.itemImagePlaceholder}>
-                  <Ionicons name="shirt-outline" size={32} color={COLORS.textLight} />
-                </View>
-                <View style={styles.itemInfo}>
-                  <Text style={styles.itemName}>{item.name}</Text>
-                  <Text style={styles.itemSize}>Size: {item.size}</Text>
-                  <Text style={styles.itemPrice}>${item.price}</Text>
-                </View>
-                <View style={styles.itemActions}>
-                  <View style={styles.quantityContainer}>
-                    <TouchableOpacity
-                      style={styles.quantityButton}
-                      onPress={() => updateQuantity(item.id, item.quantity - 1)}
-                    >
-                      <Ionicons name="remove" size={16} color={COLORS.text} />
-                    </TouchableOpacity>
-                    <Text style={styles.quantityText}>{item.quantity}</Text>
-                    <TouchableOpacity
-                      style={styles.quantityButton}
-                      onPress={() => updateQuantity(item.id, item.quantity + 1)}
-                    >
-                      <Ionicons name="add" size={16} color={COLORS.text} />
-                    </TouchableOpacity>
-                  </View>
-                  <TouchableOpacity
-                    style={styles.removeButton}
-                    onPress={() => removeItem(item.id)}
-                  >
-                    <Ionicons name="close" size={16} color={COLORS.error} />
-                  </TouchableOpacity>
-                </View>
-              </View>
-            ))}
-          </ScrollView>
-
-          {/* Coupon Code */}
-          <View style={styles.couponContainer}>
-            <TextInput
-              style={styles.couponInput}
-              placeholder="Enter coupon code"
-              value={couponCode}
-              onChangeText={setCouponCode}
-              placeholderTextColor={COLORS.textLight}
-            />
-            <TouchableOpacity style={styles.applyButton}>
-              <Text style={styles.applyButtonText}>Apply</Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Order Summary */}
-          <View style={styles.summaryContainer}>
-            <Text style={styles.summaryTitle}>Order Summary</Text>
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Subtotal</Text>
-              <Text style={styles.summaryValue}>${subtotal}</Text>
-            </View>
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Shipping</Text>
-              <Text style={styles.summaryValue}>${shipping}</Text>
-            </View>
-            <View style={styles.summaryDivider} />
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryTotal}>Total</Text>
-              <Text style={styles.summaryTotalValue}>${total}</Text>
-            </View>
-          </View>
-
-          {/* Checkout Button */}
-          <View style={styles.checkoutContainer}>
-            <TouchableOpacity style={styles.checkoutButton}>
-              <Text style={styles.checkoutButtonText}>Proceed to Checkout</Text>
-            </TouchableOpacity>
-          </View>
-        </>
-      ) : (
-        <View style={styles.emptyState}>
-          <Ionicons name="bag" size={64} color={COLORS.textLight} />
-          <Text style={styles.emptyStateTitle}>Your cart is empty</Text>
-          <Text style={styles.emptyStateSubtitle}>
-            Add some beautiful items to your cart
-          </Text>
-          <TouchableOpacity 
+  if (cartItems.length === 0) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.emptyContainer}>
+          <Ionicons name="cart-outline" size={64} color={COLORS.textLight} />
+          <Text style={styles.emptyTitle}>Your cart is empty</Text>
+          <Text style={styles.emptySubtitle}>Add some products to get started</Text>
+          <TouchableOpacity
             style={styles.shopButton}
             onPress={() => navigation.navigate('Shop')}
           >
             <Text style={styles.shopButtonText}>Start Shopping</Text>
           </TouchableOpacity>
         </View>
-      )}
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Shopping Cart</Text>
+        <Text style={styles.itemCount}>{cartItems.length} items</Text>
+      </View>
+
+      <ScrollView style={styles.cartList}>
+        {cartItems.map((item) => (
+          <View key={item.id} style={styles.cartItem}>
+            <View style={styles.itemImage}>
+              <Ionicons name="shirt-outline" size={32} color={COLORS.textLight} />
+            </View>
+            
+            <View style={styles.itemDetails}>
+              <Text style={styles.itemName}>{item.product.name}</Text>
+              <Text style={styles.itemPrice}>${item.product.price}</Text>
+              
+              <View style={styles.quantityContainer}>
+                <TouchableOpacity
+                  style={styles.quantityButton}
+                  onPress={() => updateQuantity(item.id, item.quantity - 1)}
+                >
+                  <Ionicons name="remove" size={20} color={COLORS.text} />
+                </TouchableOpacity>
+                
+                <Text style={styles.quantity}>{item.quantity}</Text>
+                
+                <TouchableOpacity
+                  style={styles.quantityButton}
+                  onPress={() => updateQuantity(item.id, item.quantity + 1)}
+                >
+                  <Ionicons name="add" size={20} color={COLORS.text} />
+                </TouchableOpacity>
+              </View>
+            </View>
+            
+            <TouchableOpacity
+              style={styles.removeButton}
+              onPress={() => removeFromCart(item.id)}
+            >
+              <Ionicons name="trash-outline" size={20} color={COLORS.error} />
+            </TouchableOpacity>
+          </View>
+        ))}
+      </ScrollView>
+
+      <View style={styles.footer}>
+        <View style={styles.totalContainer}>
+          <Text style={styles.totalLabel}>Total</Text>
+          <Text style={styles.totalPrice}>${getTotalPrice().toFixed(2)}</Text>
+        </View>
+        
+        <TouchableOpacity
+          style={styles.checkoutButton}
+          onPress={() => navigation.navigate('Checkout')}
+        >
+          <Text style={styles.checkoutButtonText}>Proceed to Checkout</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -149,218 +215,133 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.xl,
     paddingBottom: SPACING.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.surface,
   },
-  headerTitle: {
+  title: {
     fontSize: FONTS.sizes['2xl'],
     fontFamily: FONTS.families.serif,
-    fontWeight: FONTS.weights.bold,
+    fontWeight: '700',
     color: COLORS.text,
   },
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: BORDER_RADIUS.full,
-    backgroundColor: COLORS.surface,
-    justifyContent: 'center',
-    alignItems: 'center',
+  itemCount: {
+    fontSize: FONTS.sizes.base,
+    fontFamily: FONTS.families.sans,
+    color: COLORS.textSecondary,
+    marginTop: SPACING.xs,
   },
-  cartItemsContainer: {
+  cartList: {
     flex: 1,
-    paddingHorizontal: SPACING.lg,
   },
   cartItem: {
     flexDirection: 'row',
-    backgroundColor: COLORS.card,
-    borderRadius: BORDER_RADIUS.lg,
     padding: SPACING.lg,
-    marginBottom: SPACING.lg,
-    ...SHADOWS.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.surface,
+    alignItems: 'center',
   },
-  itemImagePlaceholder: {
-    width: 80,
-    height: 80,
-    backgroundColor: COLORS.surface,
+  itemImage: {
+    width: 60,
+    height: 60,
     borderRadius: BORDER_RADIUS.base,
+    backgroundColor: COLORS.surface,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: SPACING.lg,
   },
-  itemInfo: {
+  itemDetails: {
     flex: 1,
-    justifyContent: 'center',
   },
   itemName: {
-    fontSize: FONTS.sizes.base,
+    fontSize: FONTS.sizes.lg,
     fontFamily: FONTS.families.sans,
-    fontWeight: FONTS.weights.medium,
+    fontWeight: '600',
     color: COLORS.text,
     marginBottom: SPACING.xs,
   },
-  itemSize: {
-    fontSize: FONTS.sizes.sm,
-    fontFamily: FONTS.families.sans,
-    fontWeight: FONTS.weights.normal,
-    color: COLORS.textSecondary,
-    marginBottom: SPACING.xs,
-  },
   itemPrice: {
-    fontSize: FONTS.sizes.lg,
-    fontFamily: FONTS.families.serif,
-    fontWeight: FONTS.weights.bold,
+    fontSize: FONTS.sizes.base,
+    fontFamily: FONTS.families.sans,
     color: COLORS.primary,
-  },
-  itemActions: {
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    fontWeight: '600',
+    marginBottom: SPACING.sm,
   },
   quantityContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.surface,
-    borderRadius: BORDER_RADIUS.full,
-    marginBottom: SPACING.sm,
   },
   quantityButton: {
     width: 32,
     height: 32,
+    borderRadius: BORDER_RADIUS.sm,
+    backgroundColor: COLORS.surface,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  quantityText: {
+  quantity: {
     fontSize: FONTS.sizes.base,
     fontFamily: FONTS.families.sans,
-    fontWeight: FONTS.weights.medium,
-    color: COLORS.text,
-    paddingHorizontal: SPACING.sm,
+    marginHorizontal: SPACING.base,
+    minWidth: 30,
+    textAlign: 'center',
   },
   removeButton: {
-    width: 32,
-    height: 32,
-    borderRadius: BORDER_RADIUS.full,
-    backgroundColor: COLORS.error + '20',
-    justifyContent: 'center',
-    alignItems: 'center',
+    padding: SPACING.sm,
   },
-  couponContainer: {
-    flexDirection: 'row',
-    paddingHorizontal: SPACING.lg,
-    marginBottom: SPACING.lg,
-  },
-  couponInput: {
-    flex: 1,
-    backgroundColor: COLORS.card,
-    borderRadius: BORDER_RADIUS.lg,
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.base,
-    marginRight: SPACING.sm,
-    fontSize: FONTS.sizes.base,
-    fontFamily: FONTS.families.sans,
-    color: COLORS.text,
-    ...SHADOWS.sm,
-  },
-  applyButton: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.base,
-    borderRadius: BORDER_RADIUS.lg,
-    justifyContent: 'center',
-  },
-  applyButtonText: {
-    fontSize: FONTS.sizes.base,
-    fontFamily: FONTS.families.sans,
-    fontWeight: FONTS.weights.medium,
-    color: COLORS.background,
-  },
-  summaryContainer: {
-    backgroundColor: COLORS.card,
-    marginHorizontal: SPACING.lg,
-    borderRadius: BORDER_RADIUS.lg,
+  footer: {
     padding: SPACING.lg,
-    marginBottom: SPACING.lg,
-    ...SHADOWS.sm,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.surface,
   },
-  summaryTitle: {
-    fontSize: FONTS.sizes.lg,
-    fontFamily: FONTS.families.serif,
-    fontWeight: FONTS.weights.bold,
-    color: COLORS.text,
-    marginBottom: SPACING.lg,
-  },
-  summaryRow: {
+  totalContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.lg,
   },
-  summaryLabel: {
-    fontSize: FONTS.sizes.base,
+  totalLabel: {
+    fontSize: FONTS.sizes.lg,
     fontFamily: FONTS.families.sans,
-    fontWeight: FONTS.weights.normal,
-    color: COLORS.textSecondary,
-  },
-  summaryValue: {
-    fontSize: FONTS.sizes.base,
-    fontFamily: FONTS.families.sans,
-    fontWeight: FONTS.weights.medium,
     color: COLORS.text,
   },
-  summaryDivider: {
-    height: 1,
-    backgroundColor: COLORS.surface,
-    marginVertical: SPACING.sm,
-  },
-  summaryTotal: {
-    fontSize: FONTS.sizes.lg,
+  totalPrice: {
+    fontSize: FONTS.sizes.xl,
     fontFamily: FONTS.families.serif,
-    fontWeight: FONTS.weights.bold,
-    color: COLORS.text,
-  },
-  summaryTotalValue: {
-    fontSize: FONTS.sizes.lg,
-    fontFamily: FONTS.families.serif,
-    fontWeight: FONTS.weights.bold,
+    fontWeight: '700',
     color: COLORS.primary,
-  },
-  checkoutContainer: {
-    paddingHorizontal: SPACING.lg,
-    paddingBottom: SPACING.xl,
   },
   checkoutButton: {
     backgroundColor: COLORS.primary,
     paddingVertical: SPACING.lg,
-    borderRadius: BORDER_RADIUS.xl,
+    borderRadius: BORDER_RADIUS.base,
     alignItems: 'center',
   },
   checkoutButtonText: {
     fontSize: FONTS.sizes.lg,
     fontFamily: FONTS.families.sans,
-    fontWeight: FONTS.weights.semibold,
+    fontWeight: '600',
     color: COLORS.background,
   },
-  emptyState: {
+  emptyContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: SPACING.xl,
   },
-  emptyStateTitle: {
+  emptyTitle: {
     fontSize: FONTS.sizes.xl,
     fontFamily: FONTS.families.serif,
-    fontWeight: FONTS.weights.bold,
+    fontWeight: '700',
     color: COLORS.text,
     marginTop: SPACING.lg,
     marginBottom: SPACING.sm,
   },
-  emptyStateSubtitle: {
+  emptySubtitle: {
     fontSize: FONTS.sizes.base,
     fontFamily: FONTS.families.sans,
-    fontWeight: FONTS.weights.normal,
     color: COLORS.textSecondary,
     textAlign: 'center',
     marginBottom: SPACING.xl,
@@ -369,12 +350,19 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     paddingHorizontal: SPACING.xl,
     paddingVertical: SPACING.lg,
-    borderRadius: BORDER_RADIUS.xl,
+    borderRadius: BORDER_RADIUS.base,
   },
   shopButtonText: {
     fontSize: FONTS.sizes.base,
     fontFamily: FONTS.families.sans,
-    fontWeight: FONTS.weights.semibold,
+    fontWeight: '600',
     color: COLORS.background,
   },
-});
+  loadingText: {
+    fontSize: FONTS.sizes.base,
+    fontFamily: FONTS.families.sans,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    marginTop: SPACING['4xl'],
+  },
+}); 

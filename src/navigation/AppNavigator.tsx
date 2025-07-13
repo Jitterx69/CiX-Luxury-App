@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Session } from '@supabase/supabase-js';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AuthService, User } from '../services/authService';
 
 // Screens
 import OnboardingScreen from '../screens/OnboardingScreen';
@@ -120,7 +120,7 @@ const MainTabNavigator = () => (
 
 // Root Navigator
 const AppNavigator = () => {
-  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasSeenOnboarding, setHasSeenOnboarding] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -132,12 +132,13 @@ const AppNavigator = () => {
 
   const checkAuthState = async () => {
     try {
-      const token = await AsyncStorage.getItem('authToken');
-      const userData = await AsyncStorage.getItem('user');
+      const { user: currentUser, error } = await AuthService.getCurrentUser();
       
-      if (token && userData) {
-        const user = JSON.parse(userData);
-        setSession(user as Session);
+      if (error) {
+        console.error('Error checking auth state:', error);
+        // Continue without auth if there's an error
+      } else {
+        setUser(currentUser);
       }
     } catch (error) {
       console.error('Error checking auth state:', error);
@@ -174,7 +175,7 @@ const AppNavigator = () => {
       >
         {!hasSeenOnboarding ? (
           <Stack.Screen name="Onboarding" component={OnboardingScreen} />
-        ) : !session ? (
+        ) : !user ? (
           <Stack.Screen name="Auth" component={AuthNavigator} />
         ) : (
           <>

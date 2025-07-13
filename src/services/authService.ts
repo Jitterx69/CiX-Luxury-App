@@ -1,120 +1,179 @@
-import api from './api';
+import { supabase } from '../lib/supabase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export interface User {
   id: string;
   email: string;
-  firstName: string;
-  lastName: string;
-  avatarUrl?: string;
-  createdAt: string;
+  first_name?: string;
+  last_name?: string;
+  avatar_url?: string;
+  created_at: string;
 }
 
-export interface AuthResponse {
-  user: User;
-  token: string;
-}
-
-export interface LoginData {
-  email: string;
-  password: string;
-}
-
-export interface RegisterData {
-  email: string;
-  password: string;
-  firstName: string;
-  lastName: string;
-}
-
-class AuthService {
-  // Register new user
-  static async register(data: RegisterData): Promise<AuthResponse> {
-    const response = await api.post('/auth/register', data);
-    const { user, token } = response.data.data;
-    
-    // Store token
-    await AsyncStorage.setItem('authToken', token);
-    await AsyncStorage.setItem('user', JSON.stringify(user));
-    
-    return { user, token };
-  }
-
-  // Login user
-  static async login(data: LoginData): Promise<AuthResponse> {
-    const response = await api.post('/auth/login', data);
-    const { user, token } = response.data.data;
-    
-    // Store token
-    await AsyncStorage.setItem('authToken', token);
-    await AsyncStorage.setItem('user', JSON.stringify(user));
-    
-    return { user, token };
-  }
-
-  // Social login
-  static async socialLogin(provider: string, accessToken: string): Promise<AuthResponse> {
-    const response = await api.post('/auth/social-login', { provider, accessToken });
-    const { user, token } = response.data.data;
-    
-    // Store token
-    await AsyncStorage.setItem('authToken', token);
-    await AsyncStorage.setItem('user', JSON.stringify(user));
-    
-    return { user, token };
-  }
-
-  // Get current user
-  static async getCurrentUser(): Promise<User | null> {
+export class AuthService {
+  static async signUp(email: string, password: string, firstName?: string, lastName?: string): Promise<{ user: User | null; error: string | null }> {
     try {
-      const response = await api.get('/auth/me');
-      return response.data.data.user;
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            first_name: firstName,
+            last_name: lastName,
+          }
+        }
+      });
+
+      if (error) {
+        return { user: null, error: error.message };
+      }
+
+      if (data.user) {
+        const user: User = {
+          id: data.user.id,
+          email: data.user.email || '',
+          first_name: firstName,
+          last_name: lastName,
+          created_at: data.user.created_at,
+        };
+
+        // Store user data locally
+        await AsyncStorage.setItem('user', JSON.stringify(user));
+        await AsyncStorage.setItem('authToken', data.session?.access_token || '');
+
+        return { user, error: null };
+      }
+
+      return { user: null, error: 'Sign up failed' };
     } catch (error) {
-      return null;
+      return { user: null, error: 'An unexpected error occurred' };
     }
   }
 
-  // Logout user
-  static async logout(): Promise<void> {
+  static async signIn(email: string, password: string): Promise<{ user: User | null; error: string | null }> {
     try {
-      await api.post('/auth/logout');
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) {
+        return { user: null, error: error.message };
+      }
+
+      if (data.user) {
+        const user: User = {
+          id: data.user.id,
+          email: data.user.email || '',
+          first_name: data.user.user_metadata?.first_name,
+          last_name: data.user.user_metadata?.last_name,
+          created_at: data.user.created_at,
+        };
+
+        // Store user data locally
+        await AsyncStorage.setItem('user', JSON.stringify(user));
+        await AsyncStorage.setItem('authToken', data.session?.access_token || '');
+
+        return { user, error: null };
+      }
+
+      return { user: null, error: 'Sign in failed' };
     } catch (error) {
-      console.error('Logout error:', error);
-    } finally {
-      // Clear stored data
-      await AsyncStorage.multiRemove(['authToken', 'user']);
+      return { user: null, error: 'An unexpected error occurred' };
     }
   }
 
-  // Check if user is authenticated
-  static async isAuthenticated(): Promise<boolean> {
+  static async signOut(): Promise<{ error: string | null }> {
     try {
-      const token = await AsyncStorage.getItem('authToken');
-      return !!token;
+      const { error } = await supabase.auth.signOut();
+      
+      // Clear local storage
+      await AsyncStorage.removeItem('user');
+      await AsyncStorage.removeItem('authToken');
+
+      if (error) {
+        return { error: error.message };
+      }
+
+      return { error: null };
     } catch (error) {
-      return false;
+      return { error: 'An unexpected error occurred' };
     }
   }
 
-  // Get stored user
-  static async getStoredUser(): Promise<User | null> {
+  static async getCurrentUser(): Promise<{ user: User | null; error: string | null }> {
     try {
-      const userData = await AsyncStorage.getItem('user');
-      return userData ? JSON.parse(userData) : null;
+      const { data: { user }, error } = await supabase.auth.getUser();
+
+      if (error) {
+        return { user: null, error: error.message };
+      }
+
+      if (user) {
+        const userData: User = {
+          id: user.id,
+          email: user.email || '',
+          first_name: user.user_metadata?.first_name,
+          last_name: user.user_metadata?.last_name,
+          created_at: user.created_at,
+        };
+
+        return { user: userData, error: null };
+      }
+
+      return { user: null, error: null };
     } catch (error) {
-      return null;
+      return { user: null, error: 'An unexpected error occurred' };
     }
   }
 
-  // Forgot password
-  static async forgotPassword(email: string): Promise<void> {
-    await api.post('/auth/forgot-password', { email });
+  static async resetPassword(email: string): Promise<{ error: string | null }> {
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: 'cix://reset-password',
+      });
+
+      if (error) {
+        return { error: error.message };
+      }
+
+      return { error: null };
+    } catch (error) {
+      return { error: 'An unexpected error occurred' };
+    }
   }
 
-  // Reset password
-  static async resetPassword(token: string, newPassword: string): Promise<void> {
-    await api.post('/auth/reset-password', { token, newPassword });
-  }
-}
+  static async updateProfile(firstName?: string, lastName?: string): Promise<{ user: User | null; error: string | null }> {
+    try {
+      const { data, error } = await supabase.auth.updateUser({
+        data: {
+          first_name: firstName,
+          last_name: lastName,
+        }
+      });
 
-export default AuthService;
+      if (error) {
+        return { user: null, error: error.message };
+      }
+
+      if (data.user) {
+        const user: User = {
+          id: data.user.id,
+          email: data.user.email || '',
+          first_name: firstName,
+          last_name: lastName,
+          created_at: data.user.created_at,
+        };
+
+        // Update local storage
+        await AsyncStorage.setItem('user', JSON.stringify(user));
+
+        return { user, error: null };
+      }
+
+      return { user: null, error: 'Profile update failed' };
+    } catch (error) {
+      return { user: null, error: 'An unexpected error occurred' };
+    }
+  }
+} 

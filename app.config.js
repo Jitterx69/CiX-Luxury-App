@@ -65,28 +65,25 @@ export default {
       bundler: 'metro'
     },
     plugins: [
-      'expo-camera',
-      'expo-image-picker',
-      'expo-notifications',
-              [
-          'expo-build-properties',
-          {
-            ios: {
-              deploymentTarget: '15.1'
-            },
-            android: {
-              compileSdkVersion: 33,
-              targetSdkVersion: 33,
-              buildToolsVersion: '33.0.0'
-            }
+      [
+        'expo-build-properties',
+        {
+          ios: {
+            deploymentTarget: '15.1'
+          },
+          android: {
+            compileSdkVersion: 33,
+            targetSdkVersion: 33,
+            buildToolsVersion: '33.0.0'
           }
-        ]
+        }
+      ]
     ],
     extra: {
       apiUrl: process.env.EXPO_PUBLIC_API_URL || 'http://192.168.114.236:5000/api/v1', // Updated for real device testing
       supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://zuisfhonhljsdaoxodac.supabase.co',
       supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp1aXNmaG9uaGxqc2Rhb3hvZGFjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTIzMzM1MjUsImV4cCI6MjA2NzkwOTUyNX0.KKvz6Na3wF8kYDtUS1VA0uPZlrxbg3YWR3P0NdrxPaI',
-      stripePublishableKey: process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY || 'pk_test_your_stripe_key',
+      // Removed Stripe for simplified app
       eas: {
         projectId: "02bf552a-305d-4712-9fd7-56094f729034",
       }
@@ -98,16 +95,6 @@ export default {
     runtimeVersion: {
       policy: 'appVersion'
     },
-    hooks: {
-      postPublish: [
-        {
-          file: 'sentry-expo/upload-sourcemaps',
-          config: {
-            organization: 'your-sentry-org',
-            project: 'cix-luxury-app'
-          }
-        }
-      ]
-    }
+    // Removed complex hooks for simplified app
   }
 };
