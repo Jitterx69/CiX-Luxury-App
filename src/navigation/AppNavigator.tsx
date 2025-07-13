@@ -141,6 +141,7 @@ const AppNavigator = () => {
       }
     } catch (error) {
       console.error('Error checking auth state:', error);
+      // Continue without auth if there's an error
     } finally {
       setIsLoading(false);
     }
@@ -152,6 +153,8 @@ const AppNavigator = () => {
       setHasSeenOnboarding(status === 'true');
     } catch (error) {
       console.error('Error checking onboarding status:', error);
+      // Default to showing onboarding if there's an error
+      setHasSeenOnboarding(false);
     }
   };
 

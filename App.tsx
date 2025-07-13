@@ -24,11 +24,11 @@ export default function App() {
         // Pre-load fonts, make any API calls you need to do here
         await fetchFonts();
         
-        // Artificially delay for two seconds to simulate a slow loading
-        // experience. Please remove this if you copy and paste the code!
-        await new Promise(resolve => setTimeout(resolve, 2000));
+        // Reduced delay for better user experience
+        await new Promise(resolve => setTimeout(resolve, 1000));
       } catch (e) {
-        console.warn(e);
+        console.warn('Error loading fonts:', e);
+        // Continue even if fonts fail to load
       } finally {
         // Tell the application to render
         setAppIsReady(true);

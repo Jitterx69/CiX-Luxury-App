@@ -83,7 +83,7 @@ export default {
         ]
     ],
     extra: {
-      apiUrl: process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001/api/v1',
+      apiUrl: process.env.EXPO_PUBLIC_API_URL || 'http://192.168.114.236:5000/api/v1', // Updated for real device testing
       supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://zuisfhonhljsdaoxodac.supabase.co',
       supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp1aXNmaG9uaGxqc2Rhb3hvZGFjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTIzMzM1MjUsImV4cCI6MjA2NzkwOTUyNX0.KKvz6Na3wF8kYDtUS1VA0uPZlrxbg3YWR3P0NdrxPaI',
       stripePublishableKey: process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY || 'pk_test_your_stripe_key',
