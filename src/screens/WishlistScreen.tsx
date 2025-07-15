@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -6,56 +6,103 @@ import {
   ScrollView,
   TouchableOpacity,
   Dimensions,
+  Image,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Swipeable } from 'react-native-gesture-handler';
 import { COLORS, FONTS, SPACING, BORDER_RADIUS, SHADOWS } from '../constants/theme';
+import { useAppContext } from '../context/CartContext';
 
 const { width } = Dimensions.get('window');
 
 export default function WishlistScreen({ navigation }: any) {
-  const wishlistItems = [
-    { id: 1, name: 'Elegant Evening Dress', price: '$599', inStock: true },
-    { id: 2, name: 'Luxury Watch', price: '$1,299', inStock: false },
-    { id: 3, name: 'Designer Handbag', price: '$899', inStock: true },
-    { id: 4, name: 'Silk Blouse', price: '$299', inStock: true },
-  ];
+  const { wishlist, removeFromWishlist, clearWishlist } = useAppContext();
+  const [filterVisible, setFilterVisible] = useState(false);
+  const swipeableRefs = useRef<{ [key: string]: Swipeable | null }>({});
+
+  const handleFilter = () => {
+    // For now, just show an alert. Replace with a real filter modal if needed.
+    setFilterVisible(true);
+    alert('Filter functionality coming soon!');
+    setFilterVisible(false);
+  };
+
+  const handleClearWishlist = () => {
+    Alert.alert(
+      'Delete Wishlist',
+      'Are you sure you want to delete your entire wishlist?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: clearWishlist },
+      ]
+    );
+  };
+
+  const renderSwipeDelete = () => (
+    <View style={styles.swipeDeleteBackground}>
+      <Ionicons name="trash-outline" size={32} color="#fff" />
+    </View>
+  );
+
+  const handleSwipeDelete = (itemId: string) => {
+    Alert.alert(
+      'Remove Item',
+      'Are you sure you want to remove this item from your wishlist?',
+      [
+        { text: 'Cancel', style: 'cancel', onPress: () => swipeableRefs.current[itemId]?.close() },
+        { text: 'Remove', style: 'destructive', onPress: () => removeFromWishlist(itemId) },
+      ]
+    );
+  };
 
   return (
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Wishlist</Text>
-        <TouchableOpacity style={styles.iconButton}>
-          <Ionicons name="search-outline" size={24} color={COLORS.text} />
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <TouchableOpacity style={styles.iconButton} onPress={handleFilter}>
+            <Ionicons name="filter" size={24} color={COLORS.text} />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.iconButton} onPress={handleClearWishlist}>
+            <Ionicons name="trash" size={24} color={COLORS.error} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false}>
-        {wishlistItems.length > 0 ? (
+        {wishlist.length > 0 ? (
           <View style={styles.wishlistContainer}>
-            {wishlistItems.map((item) => (
-              <View key={item.id} style={styles.wishlistItem}>
-                <View style={styles.itemImagePlaceholder}>
-                  <Ionicons name="shirt-outline" size={32} color={COLORS.textLight} />
-                </View>
-                <View style={styles.itemInfo}>
-                  <Text style={styles.itemName}>{item.name}</Text>
-                  <Text style={styles.itemPrice}>{item.price}</Text>
-                  {!item.inStock && (
-                    <Text style={styles.outOfStockText}>Out of Stock</Text>
-                  )}
-                </View>
-                <View style={styles.itemActions}>
-                  <TouchableOpacity style={styles.actionButton}>
-                    <Ionicons name="heart" size={20} color={COLORS.primary} />
-                  </TouchableOpacity>
-                  {item.inStock && (
-                    <TouchableOpacity style={styles.addToCartButton}>
-                      <Text style={styles.addToCartText}>Add to Cart</Text>
+            {wishlist.map((item) => (
+              <Swipeable
+                key={item.id}
+                ref={ref => { swipeableRefs.current[item.id] = ref; }}
+                renderRightActions={renderSwipeDelete}
+                renderLeftActions={renderSwipeDelete}
+                onSwipeableOpen={() => handleSwipeDelete(item.id)}
+                overshootRight={false}
+                overshootLeft={false}
+              >
+                <View style={styles.wishlistItem}>
+                  <View style={styles.itemImagePlaceholder}>
+                    {item.image ? (
+                      <Image source={{ uri: item.image }} style={{ width: 48, height: 48, borderRadius: 8 }} />
+                    ) : (
+                      <Ionicons name="shirt-outline" size={32} color={COLORS.textLight} />
+                    )}
+                  </View>
+                  <View style={styles.itemInfo}>
+                    <Text style={styles.itemName}>{item.name}</Text>
+                    <Text style={styles.itemPrice}>{item.price}</Text>
+                  </View>
+                  <View style={styles.itemActions}>
+                    <TouchableOpacity style={styles.actionButton} onPress={() => removeFromWishlist(item.id)}>
+                      <Ionicons name="heart" size={20} color={COLORS.primary} />
                     </TouchableOpacity>
-                  )}
+                  </View>
                 </View>
-              </View>
+              </Swipeable>
             ))}
           </View>
         ) : (
@@ -90,6 +137,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.xl,
     paddingBottom: SPACING.lg,
+    marginTop: 20,
   },
   headerTitle: {
     fontSize: FONTS.sizes['2xl'],
@@ -115,6 +163,7 @@ const styles = StyleSheet.create({
     padding: SPACING.lg,
     marginBottom: SPACING.lg,
     ...SHADOWS.sm,
+    height: 80, // ensure fixed height for alignment
   },
   itemImagePlaceholder: {
     width: 80,
@@ -208,5 +257,13 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.families.sans,
     fontWeight: FONTS.weights.semibold,
     color: COLORS.background,
+  },
+  swipeDeleteBackground: {
+    height: 80, // match wishlistItem height
+    width: '100%', // fill horizontally
+    backgroundColor: 'rgba(220,38,38,0.7)', // semi-transparent red
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: BORDER_RADIUS.lg, // match wishlistItem borderRadius
   },
 });

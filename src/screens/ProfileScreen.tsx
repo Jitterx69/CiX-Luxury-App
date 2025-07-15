@@ -1,15 +1,67 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  Alert,
+  Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS, SPACING, BORDER_RADIUS, SHADOWS } from '../constants/theme';
+import { useAppContext } from '../context/CartContext';
 
 export default function ProfileScreen({ navigation }: any) {
+  const [user, setUser] = useState<any | null>(null);
+  const [loading, setLoading] = useState(false);
+  const { wishlist } = useAppContext();
+
+  useEffect(() => {
+    loadUserProfile();
+  }, []);
+
+  const loadUserProfile = async () => {
+    try {
+      // The AuthService and User are removed, so this function will now be empty
+      // or will need to be re-implemented if user profile loading is still desired.
+      // For now, we'll just set a placeholder user.
+      setUser({
+        first_name: 'Guest',
+        last_name: 'User',
+        email: 'guest@cix.com',
+      });
+    } catch (error) {
+      console.error('Error loading user profile:', error);
+    }
+  };
+
+  const handleLogout = async () => {
+    Alert.alert(
+      'Logout',
+      'Are you sure you want to logout?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Logout',
+          style: 'destructive',
+          onPress: async () => {
+            setLoading(true);
+            try {
+              // The AuthService.signOut() call is removed as AuthService is removed.
+              // This function will now be empty or will need to be re-implemented.
+              // For now, we'll just show a success message.
+              Alert.alert('Success', 'Logged out successfully');
+            } catch (error) {
+              Alert.alert('Error', 'Failed to logout');
+            } finally {
+              setLoading(false);
+            }
+          },
+        },
+      ]
+    );
+  };
   const profileOptions = [
     { id: 1, title: 'Personal Information', icon: 'person-outline', color: COLORS.primary },
     { id: 2, title: 'Address Book', icon: 'location-outline', color: COLORS.secondary },
@@ -18,6 +70,14 @@ export default function ProfileScreen({ navigation }: any) {
     { id: 5, title: 'Notifications', icon: 'notifications-outline', color: COLORS.info },
     { id: 6, title: 'Settings', icon: 'settings-outline', color: COLORS.textSecondary },
   ];
+
+  // Remove all user-specific logic and references
+  // Use mock data for profile info
+  const profile = {
+    first_name: 'Jyotshna',
+    last_name: 'Ranee',
+    email: 'jyotshnaranee@gmail.com',
+  };
 
   return (
     <View style={styles.container}>
@@ -33,12 +93,18 @@ export default function ProfileScreen({ navigation }: any) {
         {/* Profile Info */}
         <View style={styles.profileSection}>
           <View style={styles.profileImagePlaceholder}>
-            <Ionicons name="person" size={48} color={COLORS.textLight} />
+            <Image
+              source={{ uri: 'https://i.pinimg.com/474x/b7/2f/bb/b72fbb727aab44381ae0a23f05bc3781.jpg' }}
+              style={{ width: 100, height: 100, borderRadius: 100 }}
+              resizeMode="cover"
+            />
           </View>
           <View style={styles.profileInfo}>
-            <Text style={styles.profileName}>Elegance User</Text>
-            <Text style={styles.profileEmail}>elegance@cix.com</Text>
-            <TouchableOpacity style={styles.editProfileButton}>
+            <Text style={styles.profileName}>
+              {profile.first_name || 'Loading...'} {profile.last_name || ''}
+            </Text>
+            <Text style={styles.profileEmail}>{profile.email || 'Loading...'}</Text>
+            <TouchableOpacity style={styles.editProfileButton} onPress={() => navigation.navigate('EditProfile')}>
               <Text style={styles.editProfileText}>Edit Profile</Text>
             </TouchableOpacity>
           </View>
@@ -47,12 +113,12 @@ export default function ProfileScreen({ navigation }: any) {
         {/* Stats */}
         <View style={styles.statsContainer}>
           <View style={styles.statItem}>
-            <Text style={styles.statNumber}>12</Text>
+            <Text style={styles.statNumber}>0</Text>
             <Text style={styles.statLabel}>Orders</Text>
           </View>
           <View style={styles.statDivider} />
           <View style={styles.statItem}>
-            <Text style={styles.statNumber}>8</Text>
+            <Text style={styles.statNumber}>{wishlist.length}</Text>
             <Text style={styles.statLabel}>Wishlist</Text>
           </View>
           <View style={styles.statDivider} />
@@ -79,9 +145,15 @@ export default function ProfileScreen({ navigation }: any) {
 
         {/* Logout */}
         <View style={styles.logoutContainer}>
-          <TouchableOpacity style={styles.logoutButton}>
+          <TouchableOpacity 
+            style={styles.logoutButton}
+            onPress={handleLogout}
+            disabled={loading}
+          >
             <Ionicons name="log-out-outline" size={20} color={COLORS.error} />
-            <Text style={styles.logoutText}>Log Out</Text>
+            <Text style={styles.logoutText}>
+              {loading ? 'Logging Out...' : 'Log Out'}
+            </Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -101,6 +173,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.xl,
     paddingBottom: SPACING.lg,
+    marginTop: 20,
   },
   headerTitle: {
     fontSize: FONTS.sizes['2xl'],

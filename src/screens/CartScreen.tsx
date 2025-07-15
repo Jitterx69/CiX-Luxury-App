@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -6,128 +6,41 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
+  Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Swipeable } from 'react-native-gesture-handler';
 import { COLORS, FONTS, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { supabase } from '../lib/supabase';
-
-interface CartItem {
-  id: string;
-  product_id: string;
-  quantity: number;
-  product: {
-    name: string;
-    price: number;
-    images: string[];
-  };
-}
+import { useAppContext, CartItem } from '../context/CartContext';
 
 export default function CartScreen({ navigation }: any) {
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchCartItems();
-  }, []);
-
-  const fetchCartItems = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        setCartItems([]);
-        setLoading(false);
-        return;
-      }
-
-      const { data, error } = await supabase
-        .from('cart_items')
-        .select(`
-          id,
-          quantity,
-          product_id,
-          products (
-            name,
-            price,
-            images
-          )
-        `)
-        .eq('user_id', user.id);
-
-      if (error) {
-        console.error('Error fetching cart:', error);
-        setCartItems([]);
-      } else {
-        // Transform the data to match CartItem interface
-        const transformedData = (data || []).map((item: any) => ({
-          id: item.id,
-          product_id: item.product_id,
-          quantity: item.quantity,
-          product: item.products
-        }));
-        setCartItems(transformedData);
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      setCartItems([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const updateQuantity = async (itemId: string, newQuantity: number) => {
-    if (newQuantity <= 0) {
-      await removeFromCart(itemId);
-      return;
-    }
-
-    try {
-      const { error } = await supabase
-        .from('cart_items')
-        .update({ quantity: newQuantity })
-        .eq('id', itemId);
-
-      if (error) {
-        Alert.alert('Error', 'Failed to update quantity');
-      } else {
-        fetchCartItems();
-      }
-    } catch (error) {
-      Alert.alert('Error', 'Failed to update quantity');
-    }
-  };
-
-  const removeFromCart = async (itemId: string) => {
-    try {
-      const { error } = await supabase
-        .from('cart_items')
-        .delete()
-        .eq('id', itemId);
-
-      if (error) {
-        Alert.alert('Error', 'Failed to remove item');
-      } else {
-        fetchCartItems();
-      }
-    } catch (error) {
-      Alert.alert('Error', 'Failed to remove item');
-    }
-  };
+  const { cart, clearCart, removeFromCart } = useAppContext();
 
   const getTotalPrice = () => {
-    return cartItems.reduce((total, item) => {
-      return total + (item.product.price * item.quantity);
+    return cart.reduce((total: number, item: CartItem) => {
+      const price = typeof item.price === 'string' ? Number(item.price.replace(/[^\d.]/g, '')) : item.price;
+      return total + price * item.quantity;
     }, 0);
   };
 
-  if (loading) {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.loadingText}>Loading cart...</Text>
-      </View>
+  const handleDeleteCart = () => {
+    Alert.alert(
+      'Delete Cart',
+      'Are you sure you want to delete your cart?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: clearCart },
+      ]
     );
-  }
+  };
 
-  if (cartItems.length === 0) {
+  const renderSwipeDelete = (item: any) => (
+    <View style={styles.swipeDeleteBackground}>
+      <Ionicons name="trash-outline" size={32} color="#fff" />
+    </View>
+  );
+
+  if (cart.length === 0) {
     return (
       <View style={styles.container}>
         <View style={styles.emptyContainer}>
@@ -147,49 +60,61 @@ export default function CartScreen({ navigation }: any) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Shopping Cart</Text>
-        <Text style={styles.itemCount}>{cartItems.length} items</Text>
+      <View style={styles.headerRow}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Shopping Cart</Text>
+          <Text style={styles.itemCount}>{cart.length} items</Text>
+        </View>
+        <TouchableOpacity style={styles.deleteButton} onPress={handleDeleteCart}>
+          <Ionicons name="trash-outline" size={28} color={COLORS.error} />
+        </TouchableOpacity>
       </View>
 
       <ScrollView style={styles.cartList}>
-        {cartItems.map((item) => (
-          <View key={item.id} style={styles.cartItem}>
-            <View style={styles.itemImage}>
-              <Ionicons name="shirt-outline" size={32} color={COLORS.textLight} />
-            </View>
-            
-            <View style={styles.itemDetails}>
-              <Text style={styles.itemName}>{item.product.name}</Text>
-              <Text style={styles.itemPrice}>${item.product.price}</Text>
-              
-              <View style={styles.quantityContainer}>
-                <TouchableOpacity
-                  style={styles.quantityButton}
-                  onPress={() => updateQuantity(item.id, item.quantity - 1)}
-                >
-                  <Ionicons name="remove" size={20} color={COLORS.text} />
-                </TouchableOpacity>
-                
-                <Text style={styles.quantity}>{item.quantity}</Text>
-                
-                <TouchableOpacity
-                  style={styles.quantityButton}
-                  onPress={() => updateQuantity(item.id, item.quantity + 1)}
-                >
-                  <Ionicons name="add" size={20} color={COLORS.text} />
-                </TouchableOpacity>
-              </View>
-            </View>
-            
-            <TouchableOpacity
-              style={styles.removeButton}
-              onPress={() => removeFromCart(item.id)}
+        {cart.map((item: CartItem) => {
+          const swipeableRef = useRef<Swipeable>(null);
+          const handleSwipeDelete = (item: CartItem) => {
+            Alert.alert(
+              'Remove Item',
+              'Are you sure you want to remove this item from the cart?',
+              [
+                { text: 'Cancel', style: 'cancel', onPress: () => swipeableRef.current?.close() },
+                { text: 'Remove', style: 'destructive', onPress: () => removeFromCart(item.id, item.size, item.color) },
+              ]
+            );
+          };
+          return (
+            <Swipeable
+              key={item.id + item.size + item.color}
+              ref={swipeableRef}
+              renderRightActions={() => renderSwipeDelete(item)}
+              renderLeftActions={() => renderSwipeDelete(item)}
+              onSwipeableOpen={() => handleSwipeDelete(item)}
+              overshootRight={false}
+              overshootLeft={false}
             >
-              <Ionicons name="trash-outline" size={20} color={COLORS.error} />
-            </TouchableOpacity>
-          </View>
-        ))}
+              <View style={styles.cartItem}>
+                <View style={styles.itemImage}>
+                  {item.image ? (
+                    <Image source={{ uri: item.image }} style={{ width: 80, height: 80, borderRadius: 12 }} />
+                  ) : (
+                    <Ionicons name="shirt-outline" size={48} color={COLORS.textLight} />
+                  )}
+                </View>
+                <View style={styles.itemDetailsRow}>
+                  <View style={styles.itemDetailsLeft}>
+                    <Text style={styles.itemName}>{item.name}</Text>
+                    <Text style={styles.itemMeta}>Size: {item.size} | Color: {item.color}</Text>
+                  </View>
+                  <View style={styles.itemDetailsRight}>
+                    <Text style={styles.itemPrice}>{item.price}</Text>
+                    <Text style={styles.quantityBelowPrice}>Qty: {item.quantity}</Text>
+                  </View>
+                </View>
+              </View>
+            </Swipeable>
+          );
+        })}
       </ScrollView>
 
       <View style={styles.footer}>
@@ -197,12 +122,8 @@ export default function CartScreen({ navigation }: any) {
           <Text style={styles.totalLabel}>Total</Text>
           <Text style={styles.totalPrice}>${getTotalPrice().toFixed(2)}</Text>
         </View>
-        
-        <TouchableOpacity
-          style={styles.checkoutButton}
-          onPress={() => navigation.navigate('Checkout')}
-        >
-          <Text style={styles.checkoutButtonText}>Proceed to Checkout</Text>
+        <TouchableOpacity style={styles.checkoutButton} onPress={() => navigation.navigate('Address')}>
+          <Text style={styles.checkoutButtonText}>Checkout</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -244,9 +165,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   itemImage: {
-    width: 60,
-    height: 60,
-    borderRadius: BORDER_RADIUS.base,
+    width: 90,
+    height: 90,
+    borderRadius: BORDER_RADIUS.lg,
     backgroundColor: COLORS.surface,
     justifyContent: 'center',
     alignItems: 'center',
@@ -313,18 +234,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.primary,
   },
-  checkoutButton: {
-    backgroundColor: COLORS.primary,
-    paddingVertical: SPACING.lg,
-    borderRadius: BORDER_RADIUS.base,
-    alignItems: 'center',
-  },
-  checkoutButtonText: {
-    fontSize: FONTS.sizes.lg,
-    fontFamily: FONTS.families.sans,
-    fontWeight: '600',
-    color: COLORS.background,
-  },
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -364,5 +273,66 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     textAlign: 'center',
     marginTop: SPACING['4xl'],
+  },
+  itemMeta: {
+    fontSize: FONTS.sizes.sm,
+    fontFamily: FONTS.families.sans,
+    color: COLORS.textSecondary,
+    marginBottom: 2,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.xl,
+    paddingBottom: SPACING.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.surface,
+  },
+  deleteButton: {
+    padding: SPACING.sm,
+  },
+  itemDetailsRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  itemDetailsLeft: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  itemDetailsRight: {
+    alignItems: 'flex-end',
+    justifyContent: 'flex-start',
+    minWidth: 70,
+  },
+  quantityBelowPrice: {
+    fontSize: FONTS.sizes.base,
+    fontFamily: FONTS.families.sans,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+    textAlign: 'right',
+  },
+  swipeDeleteBackground: {
+    flex: 1,
+    backgroundColor: 'rgba(220,38,38,0.7)', // semi-transparent red
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: 90,
+  },
+  checkoutButton: {
+    backgroundColor: COLORS.primary,
+    borderRadius: BORDER_RADIUS.lg,
+    paddingVertical: SPACING.lg,
+    alignItems: 'center',
+    marginTop: SPACING.base,
+  },
+  checkoutButtonText: {
+    color: COLORS.background,
+    fontSize: FONTS.sizes.lg,
+    fontFamily: FONTS.families.sans,
+    fontWeight: 'bold',
   },
 }); 

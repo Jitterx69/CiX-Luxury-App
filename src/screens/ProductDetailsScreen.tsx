@@ -12,8 +12,10 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import ImageViewer from 'react-native-image-zoom-viewer';
+// Removed: import ImageViewer from 'react-native-image-zoom-viewer';
 import { COLORS, FONTS, SPACING, BORDER_RADIUS, SHADOWS } from '../constants/theme';
+import { supabase } from '../lib/supabase';
+import { useAppContext } from '../context/CartContext';
 
 const { width, height } = Dimensions.get('window');
 
@@ -23,7 +25,8 @@ interface ProductDetailsScreenProps {
 }
 
 export default function ProductDetailsScreen({ navigation, route }: ProductDetailsScreenProps) {
-  const { productId } = route.params;
+  const { addToCart } = useAppContext();
+  const { product } = route.params;
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
   const [quantity, setQuantity] = useState(1);
@@ -31,26 +34,24 @@ export default function ProductDetailsScreen({ navigation, route }: ProductDetai
   const [imageModalVisible, setImageModalVisible] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
-  // Mock product data
-  const product = {
-    id: productId,
-    name: 'Elegant Evening Dress',
-    price: 599,
-    originalPrice: 799,
-    description: 'A stunning evening dress crafted from the finest silk, featuring an elegant design that celebrates femininity and sophistication. Perfect for special occasions and formal events.',
-    images: [
-      null, // Removed external image to prevent network requests
-      null, // Removed external image to prevent network requests
-      null, // Removed external image to prevent network requests
-    ],
+  // Fallback mock data for fields not present in the passed product
+  const mockProduct = {
+    originalPrice: product?.price || '',
+    description: 'A stunning product. Description coming soon.',
+    images: product?.image ? [product.image] : [null],
     sizes: ['XS', 'S', 'M', 'L', 'XL'],
-    colors: ['Black', 'Navy', 'Burgundy'],
+    colors: ['White', 'Black', 'Red'],
     material: '100% Silk',
     careInstructions: 'Dry clean only. Store in a cool, dry place.',
     stylingTips: 'Pair with statement jewelry and elegant heels for a complete look.',
     inStock: true,
     rating: 4.8,
     reviews: 124,
+  };
+  const displayProduct = {
+    ...mockProduct,
+    ...product,
+    images: product?.image ? [product.image] : mockProduct.images,
   };
 
   const handleAddToCart = () => {
@@ -62,7 +63,20 @@ export default function ProductDetailsScreen({ navigation, route }: ProductDetai
       Alert.alert('Error', 'Please select a color');
       return;
     }
-    Alert.alert('Success', 'Added to cart!');
+    addToCart({
+      id: product.id,
+      name: product.name,
+      brand: product.brand,
+      price: product.price,
+      image: product.image,
+      size: selectedSize,
+      color: selectedColor,
+      quantity,
+    });
+    Alert.alert('Success', 'Added to cart!', [
+      { text: 'Go to Cart', onPress: () => navigation.navigate('Main', { screen: 'Cart' }) },
+      { text: 'Continue Shopping', style: 'cancel' },
+    ]);
   };
 
   const handleAddToWishlist = () => {
@@ -75,7 +89,7 @@ export default function ProductDetailsScreen({ navigation, route }: ProductDetai
     setImageModalVisible(true);
   };
 
-  const imageUrls = product.images.filter(url => url !== null).map(url => ({ url: url! }));
+  const imageUrls = displayProduct.images.filter((url: string | null) => url !== null).map((url: string) => ({ url: url! }));
 
   return (
     <View style={styles.container}>
@@ -89,9 +103,6 @@ export default function ProductDetailsScreen({ navigation, route }: ProductDetai
         </TouchableOpacity>
         <View style={styles.headerActions}>
           <TouchableOpacity style={styles.iconButton}>
-            <Ionicons name="search-outline" size={24} color={COLORS.text} />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.iconButton}>
             <Ionicons name="share-outline" size={24} color={COLORS.text} />
           </TouchableOpacity>
         </View>
@@ -104,8 +115,8 @@ export default function ProductDetailsScreen({ navigation, route }: ProductDetai
             style={styles.mainImage}
             onPress={() => handleImagePress(0)}
           >
-            {product.images[0] ? (
-            <Image source={{ uri: product.images[0] }} style={styles.image} />
+            {displayProduct.images[0] ? (
+              <Image source={{ uri: displayProduct.images[0] }} style={styles.image} />
             ) : (
               <View style={[styles.image, styles.placeholderImage]}>
                 <Ionicons name="image-outline" size={48} color={COLORS.textLight} />
@@ -117,14 +128,14 @@ export default function ProductDetailsScreen({ navigation, route }: ProductDetai
           </TouchableOpacity>
           
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.thumbnailContainer}>
-            {product.images.map((image, index) => (
+            {displayProduct.images.map((image: string | null, index: number) => (
               <TouchableOpacity
                 key={index}
                 style={styles.thumbnail}
                 onPress={() => handleImagePress(index)}
               >
                 {image ? (
-                <Image source={{ uri: image }} style={styles.thumbnailImage} />
+                  <Image source={{ uri: image }} style={styles.thumbnailImage} />
                 ) : (
                   <View style={[styles.thumbnailImage, styles.placeholderImage]}>
                     <Ionicons name="image-outline" size={16} color={COLORS.textLight} />
@@ -138,23 +149,23 @@ export default function ProductDetailsScreen({ navigation, route }: ProductDetai
         {/* Product Info */}
         <View style={styles.productInfo}>
           <View style={styles.priceContainer}>
-            <Text style={styles.price}>${product.price}</Text>
-            <Text style={styles.originalPrice}>${product.originalPrice}</Text>
+            <Text style={styles.price}>{displayProduct.price}</Text>
+            <Text style={styles.originalPrice}>{displayProduct.originalPrice}</Text>
             <View style={styles.ratingContainer}>
               <Ionicons name="star" size={16} color={COLORS.secondary} />
-              <Text style={styles.rating}>{product.rating}</Text>
-              <Text style={styles.reviews}>({product.reviews} reviews)</Text>
+              <Text style={styles.rating}>{displayProduct.rating}</Text>
+              <Text style={styles.reviews}>({displayProduct.reviews} reviews)</Text>
             </View>
           </View>
 
-          <Text style={styles.productName}>{product.name}</Text>
-          <Text style={styles.description}>{product.description}</Text>
+          <Text style={styles.productName}>{displayProduct.name}</Text>
+          <Text style={styles.description}>{displayProduct.description}</Text>
 
           {/* Size Selection */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Size</Text>
             <View style={styles.optionsContainer}>
-              {product.sizes.map((size) => (
+              {displayProduct.sizes.map((size: string) => (
                 <TouchableOpacity
                   key={size}
                   style={[
@@ -178,7 +189,7 @@ export default function ProductDetailsScreen({ navigation, route }: ProductDetai
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Color</Text>
             <View style={styles.optionsContainer}>
-              {product.colors.map((color) => (
+              {displayProduct.colors.map((color: string) => (
                 <TouchableOpacity
                   key={color}
                   style={[
@@ -223,18 +234,18 @@ export default function ProductDetailsScreen({ navigation, route }: ProductDetai
             <Text style={styles.sectionTitle}>Product Details</Text>
             <View style={styles.detailRow}>
               <Text style={styles.detailLabel}>Material:</Text>
-              <Text style={styles.detailValue}>{product.material}</Text>
+              <Text style={styles.detailValue}>{displayProduct.material}</Text>
             </View>
             <View style={styles.detailRow}>
               <Text style={styles.detailLabel}>Care Instructions:</Text>
-              <Text style={styles.detailValue}>{product.careInstructions}</Text>
+              <Text style={styles.detailValue}>{displayProduct.careInstructions}</Text>
             </View>
           </View>
 
           {/* Styling Tips */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Styling Tips</Text>
-            <Text style={styles.stylingTips}>{product.stylingTips}</Text>
+            <Text style={styles.stylingTips}>{displayProduct.stylingTips}</Text>
           </View>
         </View>
       </ScrollView>
@@ -264,22 +275,29 @@ export default function ProductDetailsScreen({ navigation, route }: ProductDetai
         </TouchableOpacity>
       </View>
 
-      {/* Image Modal */}
-      <Modal visible={imageModalVisible} transparent>
-        <View style={styles.modalContainer}>
+      {/* Replace the Modal for image zoom with a simple Modal that just shows the image */}
+      <Modal
+        visible={imageModalVisible}
+        transparent={true}
+        onRequestClose={() => setImageModalVisible(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.9)', justifyContent: 'center', alignItems: 'center' }}>
           <TouchableOpacity
-            style={styles.modalCloseButton}
+            style={{ position: 'absolute', top: 40, right: 20, zIndex: 2 }}
             onPress={() => setImageModalVisible(false)}
           >
-            <Ionicons name="close" size={24} color={COLORS.background} />
+            <Ionicons name="close" size={32} color={COLORS.background} />
           </TouchableOpacity>
-          <ImageViewer
-            imageUrls={imageUrls}
-            index={currentImageIndex}
-            onSwipeDown={() => setImageModalVisible(false)}
-            enableSwipeDown
-            backgroundColor="rgba(0,0,0,0.9)"
-          />
+          {displayProduct.images[currentImageIndex] ? (
+            <Image
+              source={{ uri: displayProduct.images[currentImageIndex] }}
+              style={{ width: width * 0.9, height: height * 0.6, resizeMode: 'contain' }}
+            />
+          ) : (
+            <View style={{ width: width * 0.9, height: height * 0.6, justifyContent: 'center', alignItems: 'center' }}>
+              <Ionicons name="image-outline" size={64} color={COLORS.textLight} />
+            </View>
+          )}
         </View>
       </Modal>
     </View>
@@ -298,6 +316,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.xl,
     paddingBottom: SPACING.lg,
+    marginTop: 20,
   },
   backButton: {
     width: 40,

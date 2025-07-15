@@ -3,20 +3,22 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AuthService, User } from '../services/authService';
+import { supabase } from '../lib/supabase';
 
 // Screens
 import OnboardingScreen from '../screens/OnboardingScreen';
-import SignInScreen from '../screens/auth/SignInScreen';
-import SignUpScreen from '../screens/auth/SignUpScreen';
 import HomeScreen from '../screens/HomeScreen';
 import ShopScreen from '../screens/ShopScreen';
 import WishlistScreen from '../screens/WishlistScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import CartScreen from '../screens/CartScreen';
 import ProductDetailsScreen from '../screens/ProductDetailsScreen';
-import CheckoutScreen from '../screens/CheckoutScreen';
-import OrderConfirmationScreen from '../screens/OrderConfirmationScreen';
+import SearchScreen from '../screens/SearchScreen';
+import FilterScreen from '../screens/FilterScreen';
+import EditProfileScreen from '../screens/EditProfileScreen';
+import AddressScreen from '../screens/AddressScreen';
+// Removed: import CheckoutScreen from '../screens/CheckoutScreen';
+// Removed: import OrderConfirmationScreen from '../screens/OrderConfirmationScreen';
 
 // Components
 import TabBarIcon from '../components/TabBarIcon';
@@ -24,16 +26,14 @@ import TabBarIcon from '../components/TabBarIcon';
 // Types
 export type RootStackParamList = {
   Onboarding: undefined;
-  Auth: undefined;
   Main: undefined;
-  ProductDetails: { productId: string };
-  Checkout: undefined;
-  OrderConfirmation: { orderId: string };
-};
-
-export type AuthStackParamList = {
-  SignIn: undefined;
-  SignUp: undefined;
+  ProductDetails: { product: any };
+  Search: undefined;
+  Filter: undefined;
+  EditProfile: undefined;
+  Address: undefined;
+  // Removed: Checkout: undefined;
+  // Removed: OrderConfirmation: { orderId: string };
 };
 
 export type MainTabParamList = {
@@ -45,20 +45,7 @@ export type MainTabParamList = {
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
-const AuthStack = createStackNavigator<AuthStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
-
-// Auth Navigator
-const AuthNavigator = () => (
-  <AuthStack.Navigator
-    screenOptions={{
-      headerShown: false,
-    }}
-  >
-    <AuthStack.Screen name="SignIn" component={SignInScreen} />
-    <AuthStack.Screen name="SignUp" component={SignUpScreen} />
-  </AuthStack.Navigator>
-);
 
 // Main Tab Navigator
 const MainTabNavigator = () => (
@@ -120,71 +107,39 @@ const MainTabNavigator = () => (
 
 // Root Navigator
 const AppNavigator = () => {
-  const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasSeenOnboarding, setHasSeenOnboarding] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    checkAuthState();
-    checkOnboardingStatus();
-  }, [refreshKey]);
-
-  const checkAuthState = async () => {
-    try {
-      const { user: currentUser, error } = await AuthService.getCurrentUser();
-      
-      if (error) {
-        console.error('Error checking auth state:', error);
-        // Continue without auth if there's an error
-      } else {
-        setUser(currentUser);
+    const checkOnboardingStatus = async () => {
+      try {
+        const status = await AsyncStorage.getItem('hasSeenOnboarding');
+        setHasSeenOnboarding(status === 'true');
+      } catch (error) {
+        setHasSeenOnboarding(false);
+      } finally {
+        setIsLoading(false);
       }
-    } catch (error) {
-      console.error('Error checking auth state:', error);
-      // Continue without auth if there's an error
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const checkOnboardingStatus = async () => {
-    try {
-      const status = await AsyncStorage.getItem('hasSeenOnboarding');
-      setHasSeenOnboarding(status === 'true');
-    } catch (error) {
-      console.error('Error checking onboarding status:', error);
-      // Default to showing onboarding if there's an error
-      setHasSeenOnboarding(false);
-    }
-  };
-
-
+    };
+    checkOnboardingStatus();
+  }, []);
 
   if (isLoading) {
-    // You can add a loading screen here
     return null;
   }
 
   return (
     <NavigationContainer>
-      <Stack.Navigator
-        screenOptions={{
-          headerShown: false,
-        }}
-      >
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
         {!hasSeenOnboarding ? (
           <Stack.Screen name="Onboarding" component={OnboardingScreen} />
-        ) : !user ? (
-          <Stack.Screen name="Auth" component={AuthNavigator} />
-        ) : (
-          <>
-            <Stack.Screen name="Main" component={MainTabNavigator} />
-            <Stack.Screen name="ProductDetails" component={ProductDetailsScreen} />
-            <Stack.Screen name="Checkout" component={CheckoutScreen} />
-            <Stack.Screen name="OrderConfirmation" component={OrderConfirmationScreen} />
-          </>
-        )}
+        ) : null}
+        <Stack.Screen name="Main" component={MainTabNavigator} />
+        <Stack.Screen name="ProductDetails" component={ProductDetailsScreen} />
+        <Stack.Screen name="Search" component={SearchScreen} />
+        <Stack.Screen name="Filter" component={FilterScreen} />
+        <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+        <Stack.Screen name="Address" component={AddressScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

@@ -76,19 +76,13 @@ export default function OnboardingScreen({ navigation }: OnboardingScreenProps) 
       });
     } else {
       await AsyncStorage.setItem('hasSeenOnboarding', 'true');
-      // Force a re-render by calling a function that updates the state
-      if (navigation.getParent()) {
-        navigation.getParent()?.setParams({ refresh: Date.now() });
-      }
+      navigation.replace('Main', { screen: 'Home' });
     }
   };
 
   const handleSkip = async () => {
     await AsyncStorage.setItem('hasSeenOnboarding', 'true');
-    // Force a re-render by calling a function that updates the state
-    if (navigation.getParent()) {
-      navigation.getParent()?.setParams({ refresh: Date.now() });
-    }
+    navigation.replace('Main', { screen: 'Home' });
   };
 
   return (
