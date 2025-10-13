@@ -85,25 +85,6 @@ const cancelOrder = async (req, res) => {
   }
 };
 
-// Confirm payment
-const confirmPayment = async (req, res) => {
-  try {
-    const { paymentIntentId } = req.body;
-
-    await OrderService.confirmPayment(paymentIntentId);
-
-    res.status(200).json({
-      status: 'success',
-      message: 'Payment confirmed successfully'
-    });
-  } catch (error) {
-    res.status(400).json({
-      status: 'error',
-      message: error.message
-    });
-  }
-};
-
 // Get order statistics
 const getOrderStats = async (req, res) => {
   try {
@@ -128,6 +109,5 @@ module.exports = {
   getUserOrders,
   getOrderById,
   cancelOrder,
-  confirmPayment,
   getOrderStats
 };

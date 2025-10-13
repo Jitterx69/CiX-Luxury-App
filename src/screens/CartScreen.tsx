@@ -14,13 +14,18 @@ import { COLORS, FONTS, SPACING, BORDER_RADIUS } from '../constants/theme';
 import { useAppContext, CartItem } from '../context/CartContext';
 
 export default function CartScreen({ navigation }: any) {
-  const { cart, clearCart, removeFromCart } = useAppContext();
+  const { cart, clearCart, removeFromCart, updateCartItemQuantity } = useAppContext();
 
   const getTotalPrice = () => {
     return cart.reduce((total: number, item: CartItem) => {
       const price = typeof item.price === 'string' ? Number(item.price.replace(/[^\d.]/g, '')) : item.price;
-      return total + price * item.quantity;
+      return total + (price * item.quantity);
     }, 0);
+  };
+
+  const getItemTotalPrice = (item: CartItem) => {
+    const price = typeof item.price === 'string' ? Number(item.price.replace(/[^\d.]/g, '')) : item.price;
+    return (price * item.quantity).toFixed(2);
   };
 
   const handleDeleteCart = () => {
@@ -37,8 +42,8 @@ export default function CartScreen({ navigation }: any) {
   const renderSwipeDelete = (item: any) => (
     <View style={styles.swipeDeleteBackground}>
       <Ionicons name="trash-outline" size={32} color="#fff" />
-    </View>
-  );
+      </View>
+    );
 
   if (cart.length === 0) {
     return (
@@ -61,8 +66,8 @@ export default function CartScreen({ navigation }: any) {
   return (
     <View style={styles.container}>
       <View style={styles.headerRow}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Shopping Cart</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>Shopping Cart</Text>
           <Text style={styles.itemCount}>{cart.length} items</Text>
         </View>
         <TouchableOpacity style={styles.deleteButton} onPress={handleDeleteCart}>
@@ -94,7 +99,7 @@ export default function CartScreen({ navigation }: any) {
               overshootLeft={false}
             >
               <View style={styles.cartItem}>
-                <View style={styles.itemImage}>
+            <View style={styles.itemImage}>
                   {item.image ? (
                     <Image source={{ uri: item.image }} style={{ width: 80, height: 80, borderRadius: 12 }} />
                   ) : (
@@ -107,10 +112,24 @@ export default function CartScreen({ navigation }: any) {
                     <Text style={styles.itemMeta}>Size: {item.size} | Color: {item.color}</Text>
                   </View>
                   <View style={styles.itemDetailsRight}>
-                    <Text style={styles.itemPrice}>{item.price}</Text>
-                    <Text style={styles.quantityBelowPrice}>Qty: {item.quantity}</Text>
+                    <Text style={styles.itemPrice}>${getItemTotalPrice(item)}</Text>
+                    <View style={styles.quantityContainer}>
+                      <TouchableOpacity 
+                        style={styles.quantityButton} 
+                        onPress={() => updateCartItemQuantity(item.id, item.size, item.color, Math.max(1, item.quantity - 1))}
+                      >
+                        <Ionicons name="remove" size={16} color={COLORS.text} />
+                      </TouchableOpacity>
+                      <Text style={styles.quantityText}>{item.quantity}</Text>
+                      <TouchableOpacity 
+                        style={styles.quantityButton} 
+                        onPress={() => updateCartItemQuantity(item.id, item.size, item.color, item.quantity + 1)}
+                      >
+                        <Ionicons name="add" size={16} color={COLORS.text} />
+                      </TouchableOpacity>
+                    </View>
                   </View>
-                </View>
+            </View>
               </View>
             </Swipeable>
           );
@@ -193,21 +212,28 @@ const styles = StyleSheet.create({
   quantityContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderRadius: BORDER_RADIUS.base,
+    paddingHorizontal: SPACING.xs,
+    paddingVertical: SPACING.xs,
+    marginTop: SPACING.sm,
   },
   quantityButton: {
-    width: 32,
-    height: 32,
+    width: 28,
+    height: 28,
     borderRadius: BORDER_RADIUS.sm,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  quantity: {
+  quantityText: {
     fontSize: FONTS.sizes.base,
     fontFamily: FONTS.families.sans,
-    marginHorizontal: SPACING.base,
-    minWidth: 30,
+    fontWeight: '600',
+    marginHorizontal: SPACING.sm,
+    minWidth: 25,
     textAlign: 'center',
+    color: COLORS.text,
   },
   removeButton: {
     padding: SPACING.sm,

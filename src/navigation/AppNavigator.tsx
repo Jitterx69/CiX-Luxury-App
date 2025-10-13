@@ -3,20 +3,21 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { supabase } from '../lib/supabase';
+// Removed: import { supabase } from '../lib/supabase';
 
 // Screens
-import OnboardingScreen from '../screens/OnboardingScreen';
+// Removed: import OnboardingScreen from '../screens/OnboardingScreen';
 import HomeScreen from '../screens/HomeScreen';
 import ShopScreen from '../screens/ShopScreen';
 import WishlistScreen from '../screens/WishlistScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import EditProfileScreen from '../screens/EditProfileScreen';
+import AddressScreen from '../screens/AddressScreen';
 import CartScreen from '../screens/CartScreen';
 import ProductDetailsScreen from '../screens/ProductDetailsScreen';
 import SearchScreen from '../screens/SearchScreen';
 import FilterScreen from '../screens/FilterScreen';
-import EditProfileScreen from '../screens/EditProfileScreen';
-import AddressScreen from '../screens/AddressScreen';
+import WishlistFilterScreen from '../screens/WishlistFilterScreen';
 // Removed: import CheckoutScreen from '../screens/CheckoutScreen';
 // Removed: import OrderConfirmationScreen from '../screens/OrderConfirmationScreen';
 
@@ -25,11 +26,12 @@ import TabBarIcon from '../components/TabBarIcon';
 
 // Types
 export type RootStackParamList = {
-  Onboarding: undefined;
+  // Removed: Onboarding: undefined;
   Main: undefined;
   ProductDetails: { product: any };
   Search: undefined;
   Filter: undefined;
+  WishlistFilter: undefined;
   EditProfile: undefined;
   Address: undefined;
   // Removed: Checkout: undefined;
@@ -107,37 +109,14 @@ const MainTabNavigator = () => (
 
 // Root Navigator
 const AppNavigator = () => {
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasSeenOnboarding, setHasSeenOnboarding] = useState(false);
-
-  useEffect(() => {
-    const checkOnboardingStatus = async () => {
-      try {
-        const status = await AsyncStorage.getItem('hasSeenOnboarding');
-        setHasSeenOnboarding(status === 'true');
-      } catch (error) {
-        setHasSeenOnboarding(false);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    checkOnboardingStatus();
-  }, []);
-
-  if (isLoading) {
-    return null;
-  }
-
   return (
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {!hasSeenOnboarding ? (
-          <Stack.Screen name="Onboarding" component={OnboardingScreen} />
-        ) : null}
         <Stack.Screen name="Main" component={MainTabNavigator} />
         <Stack.Screen name="ProductDetails" component={ProductDetailsScreen} />
         <Stack.Screen name="Search" component={SearchScreen} />
         <Stack.Screen name="Filter" component={FilterScreen} />
+        <Stack.Screen name="WishlistFilter" component={WishlistFilterScreen} />
         <Stack.Screen name="EditProfile" component={EditProfileScreen} />
         <Stack.Screen name="Address" component={AddressScreen} />
       </Stack.Navigator>

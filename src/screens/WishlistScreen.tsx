@@ -17,15 +17,17 @@ import { useAppContext } from '../context/CartContext';
 const { width } = Dimensions.get('window');
 
 export default function WishlistScreen({ navigation }: any) {
-  const { wishlist, removeFromWishlist, clearWishlist } = useAppContext();
+  const { wishlist, removeFromWishlist, clearWishlist, addToCart } = useAppContext();
   const [filterVisible, setFilterVisible] = useState(false);
   const swipeableRefs = useRef<{ [key: string]: Swipeable | null }>({});
 
   const handleFilter = () => {
-    // For now, just show an alert. Replace with a real filter modal if needed.
-    setFilterVisible(true);
-    alert('Filter functionality coming soon!');
-    setFilterVisible(false);
+    navigation.navigate('WishlistFilter', {
+      onApply: (filters: any) => {
+        // TODO: Apply filters to wishlist (implement logic in a future step)
+        // Example: setWishlistFilters(filters);
+      },
+    });
   };
 
   const handleClearWishlist = () => {
@@ -67,7 +69,7 @@ export default function WishlistScreen({ navigation }: any) {
           </TouchableOpacity>
           <TouchableOpacity style={styles.iconButton} onPress={handleClearWishlist}>
             <Ionicons name="trash" size={24} color={COLORS.error} />
-          </TouchableOpacity>
+        </TouchableOpacity>
         </View>
       </View>
 
@@ -85,22 +87,40 @@ export default function WishlistScreen({ navigation }: any) {
                 overshootLeft={false}
               >
                 <View style={styles.wishlistItem}>
-                  <View style={styles.itemImagePlaceholder}>
+                <View style={styles.itemImagePlaceholder}>
                     {item.image ? (
                       <Image source={{ uri: item.image }} style={{ width: 48, height: 48, borderRadius: 8 }} />
                     ) : (
-                      <Ionicons name="shirt-outline" size={32} color={COLORS.textLight} />
+                  <Ionicons name="shirt-outline" size={32} color={COLORS.textLight} />
                     )}
-                  </View>
-                  <View style={styles.itemInfo}>
-                    <Text style={styles.itemName}>{item.name}</Text>
-                    <Text style={styles.itemPrice}>{item.price}</Text>
-                  </View>
-                  <View style={styles.itemActions}>
-                    <TouchableOpacity style={styles.actionButton} onPress={() => removeFromWishlist(item.id)}>
-                      <Ionicons name="heart" size={20} color={COLORS.primary} />
-                    </TouchableOpacity>
-                  </View>
+                </View>
+                <View style={styles.itemInfo}>
+                  <Text style={styles.itemName}>{item.name}</Text>
+                  <Text style={styles.itemPrice}>{item.price}</Text>
+                </View>
+                <View style={styles.itemActions}>
+                  <TouchableOpacity 
+                    style={styles.addToCartButton} 
+                    onPress={() => {
+                      addToCart({
+                        id: item.id,
+                        name: item.name,
+                        brand: item.brand,
+                        price: item.price,
+                        image: item.image,
+                        size: 'M', // Default size
+                        color: 'Black', // Default color
+                        quantity: 1,
+                      });
+                      Alert.alert('Success', 'Added to cart!');
+                    }}
+                  >
+                    <Text style={styles.addToCartText}>Add to Cart</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.actionButton} onPress={() => removeFromWishlist(item.id)}>
+                    <Ionicons name="heart" size={20} color={COLORS.primary} />
+                  </TouchableOpacity>
+                </View>
                 </View>
               </Swipeable>
             ))}
@@ -158,16 +178,17 @@ const styles = StyleSheet.create({
   },
   wishlistItem: {
     flexDirection: 'row',
+    alignItems: 'center', // Ensure vertical centering
     backgroundColor: COLORS.card,
     borderRadius: BORDER_RADIUS.lg,
     padding: SPACING.lg,
     marginBottom: SPACING.lg,
     ...SHADOWS.sm,
-    height: 80, // ensure fixed height for alignment
+    height: 96, // Slightly increased for better padding
   },
   itemImagePlaceholder: {
-    width: 80,
-    height: 80,
+    width: 64, // Reduced size for better alignment
+    height: 64,
     backgroundColor: COLORS.surface,
     borderRadius: BORDER_RADIUS.base,
     justifyContent: 'center',
@@ -199,8 +220,9 @@ const styles = StyleSheet.create({
     color: COLORS.error,
   },
   itemActions: {
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
+    height: '100%',
   },
   actionButton: {
     width: 40,
@@ -209,13 +231,14 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.accent,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: SPACING.sm,
+    marginTop: SPACING.sm,
   },
   addToCartButton: {
     backgroundColor: COLORS.primary,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.sm,
     borderRadius: BORDER_RADIUS.full,
+    marginBottom: SPACING.sm,
   },
   addToCartText: {
     fontSize: FONTS.sizes.sm,

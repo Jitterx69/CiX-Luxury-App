@@ -1,318 +1,245 @@
-import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Alert,
-  Image,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import React from 'react';
+import { View, Text, StyleSheet, Image, TouchableOpacity, SafeAreaView } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { COLORS, FONTS, SPACING, BORDER_RADIUS, SHADOWS } from '../constants/theme';
-import { useAppContext } from '../context/CartContext';
+import { Ionicons } from '@expo/vector-icons';
 
-export default function ProfileScreen({ navigation }: any) {
-  const [user, setUser] = useState<any | null>(null);
-  const [loading, setLoading] = useState(false);
-  const { wishlist } = useAppContext();
+// Mock user data
+const user = {
+  avatarUrl: '', // Add a URL or leave blank for placeholder
+  name: 'Jyotshna Ranee',
+  email: 'jyotshnaranee@gmail.com',
+  orders: 0,
+  wishlist: 2,
+  rating: 4.9,
+};
 
-  useEffect(() => {
-    loadUserProfile();
-  }, []);
-
-  const loadUserProfile = async () => {
-    try {
-      // The AuthService and User are removed, so this function will now be empty
-      // or will need to be re-implemented if user profile loading is still desired.
-      // For now, we'll just set a placeholder user.
-      setUser({
-        first_name: 'Guest',
-        last_name: 'User',
-        email: 'guest@cix.com',
-      });
-    } catch (error) {
-      console.error('Error loading user profile:', error);
-    }
-  };
-
-  const handleLogout = async () => {
-    Alert.alert(
-      'Logout',
-      'Are you sure you want to logout?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Logout',
-          style: 'destructive',
-          onPress: async () => {
-            setLoading(true);
-            try {
-              // The AuthService.signOut() call is removed as AuthService is removed.
-              // This function will now be empty or will need to be re-implemented.
-              // For now, we'll just show a success message.
-              Alert.alert('Success', 'Logged out successfully');
-            } catch (error) {
-              Alert.alert('Error', 'Failed to logout');
-            } finally {
-              setLoading(false);
-            }
-          },
-        },
-      ]
-    );
-  };
-  const profileOptions = [
-    { id: 1, title: 'Personal Information', icon: 'person-outline', color: COLORS.primary },
-    { id: 2, title: 'Address Book', icon: 'location-outline', color: COLORS.secondary },
-    { id: 3, title: 'Order History', icon: 'receipt-outline', color: COLORS.accent },
-    { id: 4, title: 'Payment Methods', icon: 'card-outline', color: COLORS.gold },
-    { id: 5, title: 'Notifications', icon: 'notifications-outline', color: COLORS.info },
-    { id: 6, title: 'Settings', icon: 'settings-outline', color: COLORS.textSecondary },
-  ];
-
-  // Remove all user-specific logic and references
-  // Use mock data for profile info
-  const profile = {
-    first_name: 'Jyotshna',
-    last_name: 'Ranee',
-    email: 'jyotshnaranee@gmail.com',
-  };
+const ProfileScreen = () => {
+  const navigation = useNavigation<any>();
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.safeArea}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={styles.headerRow}>
         <Text style={styles.headerTitle}>Profile</Text>
-        <TouchableOpacity style={styles.iconButton}>
-          <Ionicons name="settings-outline" size={24} color={COLORS.text} />
+        <TouchableOpacity style={styles.settingsButton} onPress={() => alert('Settings coming soon!')}>
+          <Ionicons name="settings-outline" size={26} color={COLORS.text} />
         </TouchableOpacity>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Profile Info */}
-        <View style={styles.profileSection}>
-          <View style={styles.profileImagePlaceholder}>
-            <Image
-              source={{ uri: 'https://i.pinimg.com/474x/b7/2f/bb/b72fbb727aab44381ae0a23f05bc3781.jpg' }}
-              style={{ width: 100, height: 100, borderRadius: 100 }}
-              resizeMode="cover"
-            />
-          </View>
-          <View style={styles.profileInfo}>
-            <Text style={styles.profileName}>
-              {profile.first_name || 'Loading...'} {profile.last_name || ''}
-            </Text>
-            <Text style={styles.profileEmail}>{profile.email || 'Loading...'}</Text>
-            <TouchableOpacity style={styles.editProfileButton} onPress={() => navigation.navigate('EditProfile')}>
-              <Text style={styles.editProfileText}>Edit Profile</Text>
-            </TouchableOpacity>
-          </View>
+      {/* Avatar, Name, Email */}
+      <View style={styles.centerSection}>
+        <View style={styles.avatarContainer}>
+          {user.avatarUrl ? (
+            <Image source={{ uri: user.avatarUrl }} style={styles.avatar} />
+          ) : (
+            <View style={styles.avatarPlaceholder}>
+              <Ionicons name="person" size={54} color={COLORS.textLight} />
+            </View>
+          )}
         </View>
+        <Text style={styles.name}>{user.name}</Text>
+        <Text style={styles.email}>{user.email}</Text>
+        <TouchableOpacity style={styles.editProfileButton} onPress={() => navigation.navigate('EditProfile')}>
+          <Text style={styles.editProfileText}>Edit Profile</Text>
+        </TouchableOpacity>
+      </View>
 
-        {/* Stats */}
-        <View style={styles.statsContainer}>
-          <View style={styles.statItem}>
-            <Text style={styles.statNumber}>0</Text>
-            <Text style={styles.statLabel}>Orders</Text>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.statItem}>
-            <Text style={styles.statNumber}>{wishlist.length}</Text>
-            <Text style={styles.statLabel}>Wishlist</Text>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.statItem}>
-            <Text style={styles.statNumber}>4.9</Text>
-            <Text style={styles.statLabel}>Rating</Text>
-          </View>
+      {/* Stats Card */}
+      <View style={styles.statsCard}>
+        <View style={styles.statItem}>
+          <Text style={styles.statNumber}>{user.orders}</Text>
+          <Text style={styles.statLabel}>Orders</Text>
         </View>
+        <View style={styles.statDivider} />
+        <View style={styles.statItem}>
+          <Text style={styles.statNumber}>{user.wishlist}</Text>
+          <Text style={styles.statLabel}>Wishlist</Text>
+        </View>
+        <View style={styles.statDivider} />
+        <View style={styles.statItem}>
+          <Text style={styles.statNumber}>{user.rating}</Text>
+          <Text style={styles.statLabel}>Rating</Text>
+        </View>
+      </View>
 
-        {/* Options */}
-        <View style={styles.optionsContainer}>
-          {profileOptions.map((option) => (
-            <TouchableOpacity key={option.id} style={styles.optionItem}>
-              <View style={[styles.optionIcon, { backgroundColor: option.color }]}>
-                <Ionicons name={option.icon as any} size={20} color={COLORS.background} />
-              </View>
-              <View style={styles.optionContent}>
-                <Text style={styles.optionTitle}>{option.title}</Text>
-                <Ionicons name="chevron-forward" size={20} color={COLORS.textLight} />
-              </View>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Logout */}
-        <View style={styles.logoutContainer}>
-          <TouchableOpacity 
-            style={styles.logoutButton}
-            onPress={handleLogout}
-            disabled={loading}
-          >
-            <Ionicons name="log-out-outline" size={20} color={COLORS.error} />
-            <Text style={styles.logoutText}>
-              {loading ? 'Logging Out...' : 'Log Out'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </View>
+      {/* Navigation Cards */}
+      <View style={styles.cardList}>
+        <TouchableOpacity style={styles.cardItem} onPress={() => alert('Personal Info coming soon!')}>
+          <View style={[styles.cardIcon, { backgroundColor: COLORS.primary }]}>
+            <Ionicons name="person-outline" size={22} color={COLORS.background} />
+          </View>
+          <Text style={styles.cardText}>Personal Information</Text>
+          <Ionicons name="chevron-forward" size={22} color={COLORS.textLight} style={styles.chevron} />
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.cardItem} onPress={() => navigation.navigate('Address')}>
+          <View style={[styles.cardIcon, { backgroundColor: COLORS.secondary }]}>
+            <Ionicons name="location-outline" size={22} color={COLORS.background} />
+          </View>
+          <Text style={styles.cardText}>Address Book</Text>
+          <Ionicons name="chevron-forward" size={22} color={COLORS.textLight} style={styles.chevron} />
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.cardItem} onPress={() => alert('Terms & Conditions coming soon!')}>
+          <View style={[styles.cardIcon, { backgroundColor: COLORS.accent }]}>
+            <Ionicons name="document-text-outline" size={22} color={COLORS.background} />
+          </View>
+          <Text style={styles.cardText}>Terms & Condition</Text>
+          <Ionicons name="chevron-forward" size={22} color={COLORS.textLight} style={styles.chevron} />
+        </TouchableOpacity>
+        {/* Add more card items as needed */}
+      </View>
+    </SafeAreaView>
   );
-}
+};
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  header: {
+  headerRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: SPACING.lg,
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACING.xl,
     paddingTop: SPACING.xl,
-    paddingBottom: SPACING.lg,
-    marginTop: 20,
+    marginTop: -30,
   },
   headerTitle: {
     fontSize: FONTS.sizes['2xl'],
     fontFamily: FONTS.families.serif,
-    fontWeight: FONTS.weights.bold,
+    fontWeight: '700',
     color: COLORS.text,
   },
-  iconButton: {
-    width: 40,
-    height: 40,
+  settingsButton: {
+    backgroundColor: COLORS.surface,
+    borderRadius: BORDER_RADIUS.full,
+    padding: 8,
+    ...SHADOWS.sm,
+  },
+  centerSection: {
+    alignItems: 'center',
+    marginTop: 8,
+    marginBottom: 16,
+  },
+  avatarContainer: {
+    marginBottom: 12,
+    ...SHADOWS.lg,
+    borderRadius: BORDER_RADIUS.full,
+  },
+  avatar: {
+    width: 96,
+    height: 96,
+    borderRadius: BORDER_RADIUS.full,
+    borderWidth: 2,
+    borderColor: COLORS.primary,
+  },
+  avatarPlaceholder: {
+    width: 96,
+    height: 96,
     borderRadius: BORDER_RADIUS.full,
     backgroundColor: COLORS.surface,
     justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 2,
+    borderColor: COLORS.primary,
   },
-  profileSection: {
-    alignItems: 'center',
-    paddingVertical: SPACING.xl,
-    paddingHorizontal: SPACING.lg,
-  },
-  profileImagePlaceholder: {
-    width: 100,
-    height: 100,
-    borderRadius: BORDER_RADIUS.full,
-    backgroundColor: COLORS.surface,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: SPACING.lg,
-  },
-  profileInfo: {
-    alignItems: 'center',
-  },
-  profileName: {
+  name: {
     fontSize: FONTS.sizes.xl,
     fontFamily: FONTS.families.serif,
-    fontWeight: FONTS.weights.bold,
+    fontWeight: '700',
     color: COLORS.text,
-    marginBottom: SPACING.xs,
+    marginBottom: 2,
   },
-  profileEmail: {
+  email: {
     fontSize: FONTS.sizes.base,
     fontFamily: FONTS.families.sans,
-    fontWeight: FONTS.weights.normal,
     color: COLORS.textSecondary,
-    marginBottom: SPACING.lg,
+    marginBottom: 10,
   },
   editProfileButton: {
     backgroundColor: COLORS.primary,
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.sm,
     borderRadius: BORDER_RADIUS.full,
+    paddingVertical: 8,
+    paddingHorizontal: 32,
+    marginTop: 6,
+    marginBottom: 2,
+    ...SHADOWS.sm,
   },
   editProfileText: {
-    fontSize: FONTS.sizes.sm,
-    fontFamily: FONTS.families.sans,
-    fontWeight: FONTS.weights.medium,
     color: COLORS.background,
+    fontSize: FONTS.sizes.base,
+    fontFamily: FONTS.families.sans,
+    fontWeight: '600',
   },
-  statsContainer: {
+  statsCard: {
     flexDirection: 'row',
-    backgroundColor: COLORS.card,
-    marginHorizontal: SPACING.lg,
-    borderRadius: BORDER_RADIUS.lg,
-    paddingVertical: SPACING.lg,
-    marginBottom: SPACING.xl,
-    ...SHADOWS.sm,
+    backgroundColor: COLORS.surface,
+    borderRadius: BORDER_RADIUS.xl,
+    marginHorizontal: SPACING.xl,
+    marginBottom: 18,
+    ...SHADOWS.base,
+    paddingVertical: 18,
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   statItem: {
     flex: 1,
     alignItems: 'center',
   },
   statNumber: {
-    fontSize: FONTS.sizes['2xl'],
-    fontFamily: FONTS.families.serif,
-    fontWeight: FONTS.weights.bold,
     color: COLORS.primary,
-    marginBottom: SPACING.xs,
+    fontSize: FONTS.sizes.xl,
+    fontWeight: '700',
+    fontFamily: FONTS.families.sans,
+    marginBottom: 2,
   },
   statLabel: {
-    fontSize: FONTS.sizes.sm,
-    fontFamily: FONTS.families.sans,
-    fontWeight: FONTS.weights.normal,
     color: COLORS.textSecondary,
+    fontSize: FONTS.sizes.base,
+    fontFamily: FONTS.families.sans,
   },
   statDivider: {
     width: 1,
+    height: 32,
     backgroundColor: COLORS.surface,
+    borderLeftWidth: 1,
+    borderLeftColor: COLORS.textLight,
+    marginHorizontal: 2,
   },
-  optionsContainer: {
-    paddingHorizontal: SPACING.lg,
-    marginBottom: SPACING.xl,
+  cardList: {
+    marginTop: 8,
+    marginHorizontal: SPACING.xl,
+    gap: 14,
   },
-  optionItem: {
+  cardItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.card,
-    padding: SPACING.lg,
+    backgroundColor: COLORS.background,
     borderRadius: BORDER_RADIUS.lg,
-    marginBottom: SPACING.sm,
+    paddingVertical: 18,
+    paddingHorizontal: 18,
+    marginBottom: 2,
     ...SHADOWS.sm,
   },
-  optionIcon: {
-    width: 40,
-    height: 40,
+  cardIcon: {
+    width: 36,
+    height: 36,
     borderRadius: BORDER_RADIUS.full,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: SPACING.lg,
+    marginRight: 16,
   },
-  optionContent: {
+  cardText: {
     flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  optionTitle: {
-    fontSize: FONTS.sizes.base,
+    fontSize: FONTS.sizes.lg,
     fontFamily: FONTS.families.sans,
-    fontWeight: FONTS.weights.medium,
     color: COLORS.text,
+    fontWeight: '500',
   },
-  logoutContainer: {
-    paddingHorizontal: SPACING.lg,
-    paddingBottom: SPACING.xl,
-  },
-  logoutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.card,
-    padding: SPACING.lg,
-    borderRadius: BORDER_RADIUS.lg,
-    ...SHADOWS.sm,
-  },
-  logoutText: {
-    fontSize: FONTS.sizes.base,
-    fontFamily: FONTS.families.sans,
-    fontWeight: FONTS.weights.medium,
-    color: COLORS.error,
-    marginLeft: SPACING.sm,
+  chevron: {
+    marginLeft: 8,
   },
 });
+
+export default ProfileScreen; 

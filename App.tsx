@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import * as Font from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import AppNavigator from './src/navigation/AppNavigator';
-import { AppProvider } from './src/context/CartContext';
+import { CartProvider } from './src/context/CartContext';
 
 // Keep the splash screen visible while we fetch resources
 SplashScreen.preventAutoHideAsync();
@@ -51,8 +51,8 @@ export default function App() {
   }
 
   return (
-    <AppProvider>
+    <CartProvider>
       <AppNavigator />
-    </AppProvider>
+    </CartProvider>
   );
 }

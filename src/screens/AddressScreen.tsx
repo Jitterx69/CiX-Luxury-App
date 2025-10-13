@@ -1,92 +1,108 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Modal, TextInput, Alert, FlatList } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, SafeAreaView, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, FONTS, SPACING, BORDER_RADIUS } from '../constants/theme';
+import { COLORS, FONTS, SPACING, BORDER_RADIUS, SHADOWS } from '../constants/theme';
+import { useNavigation } from '@react-navigation/native';
 
-export default function AddressScreen({ navigation }: any) {
-  const [modalVisible, setModalVisible] = useState(false);
-  const [addressInput, setAddressInput] = useState('');
-  const [addresses, setAddresses] = useState<string[]>([]);
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+// Mock initial address data
+const initialAddresses: { id: string; address: string; city: string; pin: string }[] = [
+  // Uncomment to test with a saved address
+  // { id: '1', address: 'ABC, XYZ, Paradip, Odisha, 754142', city: 'Paradip', pin: '754142' },
+];
+
+const AddressScreen = () => {
+  const navigation = useNavigation<any>();
+  const [addresses, setAddresses] = useState(initialAddresses);
+  const [selectedId, setSelectedId] = useState(addresses[0]?.id || null);
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ address: '', city: '', pin: '' });
 
   const handleAddAddress = () => {
-    if (!addressInput.trim()) {
-      Alert.alert('Error', 'Please enter an address');
-      return;
-    }
-    setAddresses(prev => [...prev, addressInput.trim()]);
-    setModalVisible(false);
-    setAddressInput('');
-    setSelectedIndex(addresses.length); // select the newly added address
+    if (!form.address || !form.city || !form.pin) return;
+    const newAddress = {
+      id: Date.now().toString(),
+      address: form.address + ', ' + form.city + ', ' + form.pin,
+      city: form.city,
+      pin: form.pin,
+    };
+    setAddresses([...addresses, newAddress]);
+    setSelectedId(newAddress.id);
+    setForm({ address: '', city: '', pin: '' });
+    setShowForm(false);
   };
 
-  const renderAddress = ({ item, index }: { item: string; index: number }) => (
-    <TouchableOpacity
-      style={styles.addressRow}
-      onPress={() => setSelectedIndex(index)}
-      activeOpacity={0.8}
-    >
-      <View style={styles.radioOuter}>
-        {selectedIndex === index && <View style={styles.radioInner} />}
-      </View>
-      <Text style={styles.addressText}>{item}</Text>
-    </TouchableOpacity>
-  );
-
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+    <SafeAreaView style={styles.safeArea}>
+      {/* Header */}
+      <View style={styles.headerRow}>
+        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={COLORS.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Select Address</Text>
-        <View style={{ width: 40 }} />
+        <View style={{ width: 32 }} />
       </View>
-      <View style={styles.content}>
-        {addresses.length === 0 ? (
-          <>
-            <Ionicons name="location-outline" size={48} color={COLORS.textLight} style={{ marginBottom: SPACING.lg }} />
-            <Text style={styles.noAddressText}>No saved addresses found.</Text>
-          </>
-        ) : (
-          <FlatList
-            data={addresses}
-            renderItem={renderAddress}
-            keyExtractor={(_, idx) => idx.toString()}
-            style={{ width: '100%' }}
-            contentContainerStyle={{ paddingBottom: SPACING.xl }}
-          />
+
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        {/* Address List or Empty State */}
+        {!showForm && addresses.length === 0 && (
+          <View style={styles.emptyState}>
+            <Ionicons name="location-outline" size={48} color={COLORS.textLight} style={{ marginBottom: 16 }} />
+            <Text style={styles.emptyText}>No saved addresses found.</Text>
+          </View>
         )}
-        <TouchableOpacity style={styles.addAddressButton} onPress={() => setModalVisible(true)}>
-          <Ionicons name="add" size={20} color={COLORS.background} />
-          <Text style={styles.addAddressText}>Add Address</Text>
-        </TouchableOpacity>
-      </View>
-      <TouchableOpacity
-        style={[styles.proceedButton, { opacity: selectedIndex === null ? 0.5 : 1 }]}
-        onPress={() => selectedIndex !== null && Alert.alert('Proceed to Pay', 'Continue to payment!')}
-        disabled={selectedIndex === null}
-      >
-        <Text style={styles.proceedButtonText}>Proceed to Pay</Text>
-      </TouchableOpacity>
-      <Modal
-        visible={modalVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Add New Address</Text>
+        {!showForm && addresses.length > 0 && (
+          <View style={styles.addressList}>
+            {addresses.map((addr) => (
+              <TouchableOpacity
+                key={addr.id}
+                style={[styles.addressCard, selectedId === addr.id && styles.addressCardSelected]}
+                onPress={() => setSelectedId(addr.id)}
+                activeOpacity={0.8}
+              >
+                <Ionicons
+                  name={selectedId === addr.id ? 'radio-button-on' : 'radio-button-off'}
+                  size={24}
+                  color={COLORS.primary}
+                  style={{ marginRight: 16 }}
+                />
+                <Text style={styles.addressText}>{addr.address}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+        {/* Add Address Button or Form */}
+        {!showForm ? (
+          <TouchableOpacity style={styles.addButton} onPress={() => setShowForm(true)}>
+            <Ionicons name="add" size={22} color={COLORS.background} style={{ marginRight: 8 }} />
+            <Text style={styles.addButtonText}>Add Address</Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.formCard}>
+            <Text style={styles.formTitle}>Add New Address</Text>
             <TextInput
               style={styles.input}
-              placeholder="Enter your address"
-              value={addressInput}
-              onChangeText={setAddressInput}
-              multiline
+              placeholder="Address"
+              value={form.address}
+              onChangeText={(t) => setForm({ ...form, address: t })}
+              placeholderTextColor={COLORS.textLight}
             />
-            <View style={styles.modalButtonRow}>
-              <TouchableOpacity style={styles.cancelButton} onPress={() => setModalVisible(false)}>
+            <TextInput
+              style={styles.input}
+              placeholder="City"
+              value={form.city}
+              onChangeText={(t) => setForm({ ...form, city: t })}
+              placeholderTextColor={COLORS.textLight}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="Pin Code"
+              value={form.pin}
+              onChangeText={(t) => setForm({ ...form, pin: t })}
+              keyboardType="number-pad"
+              placeholderTextColor={COLORS.textLight}
+            />
+            <View style={styles.formActions}>
+              <TouchableOpacity style={styles.cancelButton} onPress={() => setShowForm(false)}>
                 <Text style={styles.cancelButtonText}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.saveButton} onPress={handleAddAddress}>
@@ -94,174 +110,183 @@ export default function AddressScreen({ navigation }: any) {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
-      </Modal>
-    </View>
+        )}
+      </ScrollView>
+
+      {/* Proceed to Pay Button */}
+      <View style={styles.footer}>
+        <TouchableOpacity
+          style={[styles.payButton, { opacity: selectedId ? 1 : 0.5 }]}
+          disabled={!selectedId}
+          onPress={() => alert('Proceeding to payment...')}
+        >
+          <Text style={styles.payButtonText}>Proceed to Pay</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
   );
-}
+};
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  header: {
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.xl,
     paddingBottom: SPACING.lg,
-    marginTop: 20,
+    marginTop: -30,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: BORDER_RADIUS.full,
     backgroundColor: COLORS.surface,
-    justifyContent: 'center',
-    alignItems: 'center',
+    borderRadius: BORDER_RADIUS.full,
+    padding: 6,
+    ...SHADOWS.sm,
   },
   headerTitle: {
-    fontSize: FONTS.sizes.xl,
+    fontSize: FONTS.sizes['2xl'],
     fontFamily: FONTS.families.serif,
-    fontWeight: FONTS.weights.bold,
+    fontWeight: '700',
     color: COLORS.text,
   },
-  content: {
-    flex: 1,
-    alignItems: 'center',
+  scrollContent: {
+    flexGrow: 1,
     justifyContent: 'center',
-    paddingHorizontal: SPACING.xl,
-  },
-  noAddressText: {
-    fontSize: FONTS.sizes.base,
-    fontFamily: FONTS.families.sans,
-    color: COLORS.textSecondary,
-    marginBottom: SPACING.xl,
-  },
-  addAddressButton: {
-    flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.primary,
-    borderRadius: BORDER_RADIUS.lg,
     paddingHorizontal: SPACING.xl,
-    paddingVertical: SPACING.lg,
-    marginTop: SPACING.lg,
+    paddingBottom: 24,
   },
-  addAddressText: {
-    color: COLORS.background,
-    fontSize: FONTS.sizes.base,
-    fontFamily: FONTS.families.sans,
-    fontWeight: 'bold',
-    marginLeft: SPACING.sm,
-  },
-  proceedButton: {
-    backgroundColor: COLORS.primary,
-    borderRadius: BORDER_RADIUS.lg,
-    paddingVertical: SPACING.lg,
+  emptyState: {
     alignItems: 'center',
-    margin: SPACING.lg,
+    marginTop: 60,
+    marginBottom: 40,
   },
-  proceedButtonText: {
-    color: COLORS.background,
+  emptyText: {
+    color: COLORS.textLight,
     fontSize: FONTS.sizes.lg,
     fontFamily: FONTS.families.sans,
-    fontWeight: 'bold',
   },
-  addressRow: {
+  addressList: {
+    width: '100%',
+    marginBottom: 24,
+  },
+  addressCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.surface,
-    borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.lg,
-    marginBottom: SPACING.base,
-    marginHorizontal: 2,
+    borderRadius: BORDER_RADIUS.xl,
+    padding: 18,
+    marginBottom: 14,
+    ...SHADOWS.sm,
   },
-  radioOuter: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+  addressCardSelected: {
     borderWidth: 2,
     borderColor: COLORS.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: SPACING.lg,
-  },
-  radioInner: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: COLORS.primary,
   },
   addressText: {
-    flex: 1,
     fontSize: FONTS.sizes.base,
-    fontFamily: FONTS.families.sans,
     color: COLORS.text,
-  },
-  modalOverlay: {
+    fontFamily: FONTS.families.sans,
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'center',
-    alignItems: 'center',
   },
-  modalContent: {
-    width: '85%',
-    backgroundColor: COLORS.background,
+  addButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.primary,
     borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.xl,
-    alignItems: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 32,
+    marginTop: 10,
+    marginBottom: 10,
+    ...SHADOWS.sm,
   },
-  modalTitle: {
+  addButtonText: {
+    color: COLORS.background,
+    fontSize: FONTS.sizes.lg,
+    fontFamily: FONTS.families.sans,
+    fontWeight: '600',
+  },
+  formCard: {
+    width: '100%',
+    backgroundColor: COLORS.surface,
+    borderRadius: BORDER_RADIUS.xl,
+    padding: 24,
+    ...SHADOWS.base,
+    marginBottom: 18,
+  },
+  formTitle: {
     fontSize: FONTS.sizes.lg,
     fontFamily: FONTS.families.serif,
-    fontWeight: FONTS.weights.bold,
+    fontWeight: '700',
     color: COLORS.text,
-    marginBottom: SPACING.lg,
+    marginBottom: 16,
   },
   input: {
     width: '100%',
-    backgroundColor: COLORS.surface,
-    borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.lg,
+    backgroundColor: COLORS.background,
+    borderRadius: BORDER_RADIUS.base,
+    borderWidth: 1,
+    borderColor: COLORS.surface,
+    padding: 14,
     fontSize: FONTS.sizes.base,
-    fontFamily: FONTS.families.sans,
     color: COLORS.text,
-    marginBottom: SPACING.lg,
-    minHeight: 60,
+    fontFamily: FONTS.families.sans,
+    marginBottom: 14,
   },
-  modalButtonRow: {
+  formActions: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    width: '100%',
+    justifyContent: 'flex-end',
+    marginTop: 8,
+    gap: 12,
   },
   cancelButton: {
-    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: BORDER_RADIUS.base,
     backgroundColor: COLORS.surface,
-    borderRadius: BORDER_RADIUS.lg,
-    paddingVertical: SPACING.lg,
-    marginRight: SPACING.sm,
-    alignItems: 'center',
+    ...SHADOWS.sm,
   },
   cancelButtonText: {
-    color: COLORS.text,
+    color: COLORS.textSecondary,
     fontSize: FONTS.sizes.base,
     fontFamily: FONTS.families.sans,
-    fontWeight: FONTS.weights.medium,
   },
   saveButton: {
-    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: BORDER_RADIUS.base,
     backgroundColor: COLORS.primary,
-    borderRadius: BORDER_RADIUS.lg,
-    paddingVertical: SPACING.lg,
-    marginLeft: SPACING.sm,
-    alignItems: 'center',
+    ...SHADOWS.sm,
   },
   saveButtonText: {
     color: COLORS.background,
     fontSize: FONTS.sizes.base,
     fontFamily: FONTS.families.sans,
-    fontWeight: 'bold',
+    fontWeight: '600',
   },
-}); 
+  footer: {
+    padding: 18,
+    backgroundColor: COLORS.background,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.surface,
+  },
+  payButton: {
+    backgroundColor: COLORS.primary,
+    borderRadius: BORDER_RADIUS.lg,
+    paddingVertical: 18,
+    alignItems: 'center',
+    ...SHADOWS.sm,
+  },
+  payButtonText: {
+    color: COLORS.background,
+    fontSize: FONTS.sizes.lg,
+    fontFamily: FONTS.families.sans,
+    fontWeight: '600',
+  },
+});
+
+export default AddressScreen; 

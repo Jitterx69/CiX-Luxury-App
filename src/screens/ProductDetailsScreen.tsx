@@ -14,7 +14,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 // Removed: import ImageViewer from 'react-native-image-zoom-viewer';
 import { COLORS, FONTS, SPACING, BORDER_RADIUS, SHADOWS } from '../constants/theme';
-import { supabase } from '../lib/supabase';
 import { useAppContext } from '../context/CartContext';
 
 const { width, height } = Dimensions.get('window');
@@ -25,14 +24,16 @@ interface ProductDetailsScreenProps {
 }
 
 export default function ProductDetailsScreen({ navigation, route }: ProductDetailsScreenProps) {
-  const { addToCart } = useAppContext();
+  const { addToCart, wishlist, addToWishlist, removeFromWishlist } = useAppContext();
   const { product } = route.params;
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
   const [quantity, setQuantity] = useState(1);
-  const [isWishlisted, setIsWishlisted] = useState(false);
   const [imageModalVisible, setImageModalVisible] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  // Check if product is in wishlist
+  const isWishlisted = wishlist.some(item => item.id === product.id);
 
   // Fallback mock data for fields not present in the passed product
   const mockProduct = {
@@ -80,8 +81,19 @@ export default function ProductDetailsScreen({ navigation, route }: ProductDetai
   };
 
   const handleAddToWishlist = () => {
-    setIsWishlisted(!isWishlisted);
-    Alert.alert('Success', isWishlisted ? 'Removed from wishlist' : 'Added to wishlist');
+    if (isWishlisted) {
+      removeFromWishlist(product.id);
+      Alert.alert('Success', 'Removed from wishlist');
+    } else {
+      addToWishlist({
+        id: product.id,
+        name: product.name,
+        brand: product.brand,
+        price: product.price,
+        image: product.image,
+      });
+      Alert.alert('Success', 'Added to wishlist');
+    }
   };
 
   const handleImagePress = (index: number) => {
@@ -102,6 +114,12 @@ export default function ProductDetailsScreen({ navigation, route }: ProductDetai
           <Ionicons name="arrow-back" size={24} color={COLORS.text} />
         </TouchableOpacity>
         <View style={styles.headerActions}>
+          <TouchableOpacity 
+            style={styles.iconButton}
+            onPress={() => navigation.navigate('Main', { screen: 'Wishlist' })}
+          >
+            <Ionicons name="heart-outline" size={24} color={COLORS.text} />
+          </TouchableOpacity>
           <TouchableOpacity style={styles.iconButton}>
             <Ionicons name="share-outline" size={24} color={COLORS.text} />
           </TouchableOpacity>
@@ -135,7 +153,7 @@ export default function ProductDetailsScreen({ navigation, route }: ProductDetai
                 onPress={() => handleImagePress(index)}
               >
                 {image ? (
-                  <Image source={{ uri: image }} style={styles.thumbnailImage} />
+                <Image source={{ uri: image }} style={styles.thumbnailImage} />
                 ) : (
                   <View style={[styles.thumbnailImage, styles.placeholderImage]}>
                     <Ionicons name="image-outline" size={16} color={COLORS.textLight} />
@@ -267,7 +285,7 @@ export default function ProductDetailsScreen({ navigation, route }: ProductDetai
           onPress={handleAddToCart}
         >
           <LinearGradient
-            colors={COLORS.primaryGradient}
+            colors={COLORS.primaryGradient as [string, string]}
             style={styles.buttonGradient}
           >
             <Text style={styles.buttonText}>Add to Cart</Text>

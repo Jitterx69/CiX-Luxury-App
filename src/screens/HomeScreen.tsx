@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,7 @@ import {
   Image,
   SafeAreaView,
 } from 'react-native';
-import Carousel from 'react-native-snap-carousel';
+import Carousel from 'react-native-reanimated-carousel';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS, SPACING, BORDER_RADIUS, SHADOWS } from '../constants/theme';
 
@@ -20,19 +20,19 @@ const featuredCollections = [
     id: 1,
     title: 'ZARA Summer Haul',
     subtitle: 'New Summer Collections',
-    image: null,
+    image: 'https://images.unsplash.com/photo-1572615208281-3c9a9a9fb41c?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
   },
   {
     id: 2,
     title: 'New Swiss Watches',
     subtitle: 'Explore Omega, Rolex & More',
-    image: null,
+    image: 'https://images.unsplash.com/photo-1584378687113-8739c327634c?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
   },
   {
     id: 3,
     title: "The MM's Collection",
     subtitle: 'Met Gala x Manish Malhotra',
-    image: null,
+    image: 'https://cdn.pixelbin.io/v2/black-bread-289bfa/t.resize(w:1000)/Manish_1/Lehenga_Add_size_15.04.25/MM-PR-LH-17126_C-XS/MM-PR-LH-17126_C-XS-1.jpg',
   },
 ];
 
@@ -45,55 +45,68 @@ const quickAccessCategories = [
 const newArrivals = [
   {
     id: 1,
-    name: 'ZARA',
+    name: 'Dior',
     price: 'Shirts, Dress & more',
-    image: 'https://example.com/dress.jpg',
+    image: 'https://cdn.freebiesupply.com/logos/large/2x/christian-dior-4598-logo-png-transparent.png',
   },
   {
     id: 2,
     name: 'Valentino',
     price: 'Gowns, Veil & more',
-    image: 'https://example.com/watch.jpg',
+    image: 'https://cdn.freebiesupply.com/logos/large/2x/valentino-1-logo-black-and-white.png',
   },
   {
     id: 3,
-    name: 'Dolce & Gabbana',
+    name: 'Gucci',
     price: 'Bags, Coats & more',
-    image: 'https://example.com/handbag.jpg',
+    image: 'https://cdn.freebiesupply.com/logos/large/2x/gucci-logo-png-transparent.png',
   },
   {
     id: 4,
     name: 'Ralph Lauren',
     price: 'Cologne & more',
-    image: 'https://example.com/blouse.jpg',
+    image: 'https://cdn.freebiesupply.com/logos/large/2x/ralph-laurent-logo-png-transparent.png',
   },
 ];
 
 const bannerImages = [
   {
     id: 1,
-    image: 'https://example.com/banner1.jpg',
-    title: 'New Arrivals',
-    subtitle: 'Discover our latest collection',
+    image: 'https://images.unsplash.com/photo-1707678831139-df211e77f916?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+    title: 'ZARA x Sabyasachi',
+    subtitle: 'Bride deserves the best',
   },
   {
     id: 2,
-    image: 'https://example.com/banner2.jpg',
-    title: 'Summer Sale',
-    subtitle: 'Up to 50% off on selected items',
+    image: 'https://plus.unsplash.com/premium_photo-1667662655276-b3751fbbe107?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+    title: "Dior's Autumn Cologne",
+    subtitle: 'Smell different this Autumn',
   },
   {
     id: 3,
-    image: 'https://example.com/banner3.jpg',
-    title: 'Exclusive Brands',
-    subtitle: 'Shop luxury brands now',
+    image: 'https://images.unsplash.com/photo-1698512475182-53ebc2530b98?q=80&w=1674&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+    title: '10% Off !',
+    subtitle: 'Fossil, Omega, & More',
   },
 ];
 
 export default function HomeScreen({ navigation }: any) {
   const [activeSlide, setActiveSlide] = useState(0);
+  const carouselRef = useRef<any>(null);
 
-  const renderBannerItem = ({ item }: any) => (
+  // Auto-scroll effect
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setActiveSlide((prev) => {
+        const next = (prev + 1) % bannerImages.length;
+        carouselRef.current?.scrollTo({ index: next, animated: true });
+        return next;
+      });
+    }, 4000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const renderBannerItem = ({ item }: { item: any }) => (
     <View style={styles.banner}>
       <Image source={{ uri: item.image }} style={styles.bannerImage} />
       <View style={styles.bannerContent}>
@@ -112,28 +125,30 @@ export default function HomeScreen({ navigation }: any) {
             <Text style={styles.greeting}>Good Morning !</Text>
             <Text style={styles.name}>Jyotshna Ranee</Text>
           </View>
-          <TouchableOpacity style={styles.searchButton}>
+          <TouchableOpacity style={styles.searchButton} onPress={() => navigation.navigate('Search')}>
             <Ionicons name="search-outline" size={24} color={COLORS.text} />
           </TouchableOpacity>
         </View>
 
-        {/* Banner */}
+        {/* Banner Carousel */}
         <View style={styles.bannerContainer}>
           <Carousel
+            ref={carouselRef}
+            width={width - 40}
+            height={200}
             data={bannerImages}
+            autoPlay={false}
+            scrollAnimationDuration={800}
+            onSnapToItem={setActiveSlide}
             renderItem={renderBannerItem}
-            sliderWidth={width}
-            itemWidth={width * 0.9}
-            onSnapToItem={(index: React.SetStateAction<number>) => setActiveSlide(index)}
+            style={{ alignSelf: 'center' }}
           />
+          {/* Dots */}
           <View style={styles.dotsContainer}>
-            {bannerImages.map((_, index) => (
+            {bannerImages.map((_, idx) => (
               <View
-                key={index}
-                style={[
-                  styles.dot,
-                  { backgroundColor: index === activeSlide ? COLORS.primary : COLORS.textLight },
-                ]}
+                key={idx}
+                style={[styles.dot, { backgroundColor: activeSlide === idx ? COLORS.primary : COLORS.textLight }]}
               />
             ))}
           </View>
@@ -162,7 +177,7 @@ export default function HomeScreen({ navigation }: any) {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Featured Collections</Text>
-            <TouchableOpacity>
+            <TouchableOpacity onPress={() => navigation.navigate('Shop', { showAllCollections: true })}>
               <Text style={styles.seeAllText}>See All</Text>
             </TouchableOpacity>
           </View>

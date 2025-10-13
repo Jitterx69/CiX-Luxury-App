@@ -28,10 +28,6 @@ SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
 JWT_SECRET=your_secure_jwt_secret_key
 JWT_EXPIRES_IN=7d
 
-# Stripe Configuration (Required for payments)
-STRIPE_SECRET_KEY=your_stripe_secret_key
-STRIPE_WEBHOOK_SECRET=your_stripe_webhook_secret
-
 # Email Configuration (Required for notifications)
 EMAIL_HOST=smtp.gmail.com
 EMAIL_PORT=587
@@ -86,10 +82,6 @@ node test-server.js
 - `GET /api/v1/wishlist` - Get user wishlist
 - `POST /api/v1/wishlist` - Add to wishlist
 - `DELETE /api/v1/wishlist/:productId` - Remove from wishlist
-
-### Payments
-- `POST /api/v1/payments/create-payment-intent` - Create payment intent
-- `POST /api/v1/payments/confirm-payment` - Confirm payment
 
 ### Notifications
 - `GET /api/v1/notifications` - Get user notifications
@@ -169,10 +161,6 @@ npm run dev
 3. **Database Connection Issues**
    - Verify Supabase credentials
    - Check if RLS policies are properly configured
-
-4. **Payment Integration Issues**
-   - Verify Stripe credentials
-   - Check webhook configuration
 
 ### Logs
 Check the logs directory for detailed error information:

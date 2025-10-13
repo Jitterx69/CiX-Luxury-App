@@ -77,7 +77,9 @@ export default {
             buildToolsVersion: '34.0.0'
           }
         }
-      ]
+      ],
+      'expo-font',
+      'expo-secure-store'
     ],
     extra: {
       apiUrl: process.env.EXPO_PUBLIC_API_URL || 'http://192.168.114.236:5000/api/v1', // Updated for real device testing
@@ -93,9 +95,7 @@ export default {
       fallbackToCacheTimeout: 0,
       url: 'https://u.expo.dev/02bf552a-305d-4712-9fd7-56094f729034'
     },
-    runtimeVersion: {
-      policy: 'appVersion'
-    },
+    runtimeVersion: '1.0.0',
     // Removed complex hooks for simplified app
   }
 };

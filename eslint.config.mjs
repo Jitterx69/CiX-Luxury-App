@@ -4,23 +4,40 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 import pluginReact from "eslint-plugin-react";
 import { FlatCompat } from "@eslint/eslintrc";
-import { defineConfig } from "eslint";
+import { defineConfig } from "eslint/config";
 
 const compat = new FlatCompat();
 
 export default defineConfig([
-  js.configs.recommended,
-  ...compat.extends("plugin:@typescript-eslint/recommended"),
-  ...compat.extends("plugin:react/recommended"),
   {
+    ignores: ["backend/**", ".expo/**"]
+  },
+  js.configs.recommended,
+  ...compat.extends("plugin:react/recommended"),
+  // TS/TSX override: TypeScript and React rules
+  ...compat.extends("plugin:@typescript-eslint/recommended").map(cfg => ({
+    ...cfg,
+    files: ["**/*.ts", "**/*.tsx"],
     languageOptions: {
       parser: tseslint.parser,
       parserOptions: { project: "./tsconfig.json" },
       globals: { ...globals.browser, ...globals.node },
     },
-    plugins: { "@typescript-eslint": tseslint.plugin, react: pluginReact },
-    rules: {
-      // Add any custom rules here
+    settings: {
+      react: { version: "detect" }
     },
-  },
+    rules: {
+      ...(cfg.rules || {})
+    },
+  })),
+  ...compat.extends("plugin:react/recommended").map(cfg => ({
+    ...cfg,
+    files: ["**/*.ts", "**/*.tsx"],
+    settings: {
+      react: { version: "detect" }
+    },
+    rules: {
+      ...(cfg.rules || {})
+    },
+  })),
 ]);

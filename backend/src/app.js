@@ -1,18 +1,14 @@
 const express = require('express');
-const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const compression = require('compression');
 const rateLimit = require('express-rate-limit');
 
 // Import routes
-const authRoutes = require('./routes/auth');
 const userRoutes = require('./routes/users');
 const productRoutes = require('./routes/products');
 const orderRoutes = require('./routes/orders');
 const wishlistRoutes = require('./routes/wishlist');
-const paymentRoutes = require('./routes/payments');
-const notificationRoutes = require('./routes/notifications');
 const uploadRoutes = require('./routes/uploads');
 
 // Import middleware
@@ -24,14 +20,6 @@ const app = express();
 
 // Security middleware
 app.use(helmet());
-
-// CORS configuration
-const corsOptions = {
-  origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000', 'http://localhost:19006'],
-  credentials: true,
-  optionsSuccessStatus: 200
-};
-app.use(cors(corsOptions));
 
 // Rate limiting
 const limiter = rateLimit({
@@ -75,13 +63,10 @@ app.get('/api/v1/health', (req, res) => {
 app.use('/api/v1', mockApi);
 
 // API Routes (only used when Supabase is configured)
-app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/products', productRoutes);
 app.use('/api/v1/orders', orderRoutes);
 app.use('/api/v1/wishlist', wishlistRoutes);
-app.use('/api/v1/payments', paymentRoutes);
-app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/uploads', uploadRoutes);
 
 // Error handling middleware

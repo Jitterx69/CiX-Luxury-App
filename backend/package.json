@@ -16,8 +16,7 @@
     "ecommerce",
     "mobile-app",
     "api",
-    "supabase",
-    "stripe"
+    "supabase"
   ],
   "author": "CiX Development Team",
   "license": "MIT",
@@ -39,8 +38,7 @@
     "morgan": "^1.10.0",
     "multer": "^2.0.1",
     "nodemailer": "^7.0.5",
-    "sharp": "^0.34.3",
-    "stripe": "^18.3.0"
+    "sharp": "^0.34.3"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",

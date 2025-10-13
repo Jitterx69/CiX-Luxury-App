@@ -43,7 +43,7 @@ const products = [
   },
   {
     id: 2,
-    name: 'Semaster II',
+    name: 'Seamaster-II',
     brand: 'Omega',
     price: '$4,500',
     image: 'https://images.unsplash.com/photo-1691865179028-1729b766a5cd?q=80&w=1402&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
@@ -216,7 +216,7 @@ export default function ShopScreen({ navigation }: any) {
                       resizeMode="contain"
                     />
                   ) : (
-                    <Ionicons name="shirt-outline" size={32} color={COLORS.textLight} />
+                  <Ionicons name="shirt-outline" size={32} color={COLORS.textLight} />
                   )}
                 </View>
                 <View style={styles.productInfo}>

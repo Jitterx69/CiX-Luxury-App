@@ -236,93 +236,6 @@ const deleteUserAddress = async (req, res) => {
   }
 };
 
-// Get user payment methods
-const getUserPaymentMethods = async (req, res) => {
-  try {
-    const userId = req.user.id;
-
-    const { data: paymentMethods, error } = await supabase
-      .from('payment_methods')
-      .select('*')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      throw new Error(error.message);
-    }
-
-    res.status(200).json({
-      status: 'success',
-      data: { paymentMethods: paymentMethods || [] }
-    });
-  } catch (error) {
-    res.status(500).json({
-      status: 'error',
-      message: error.message
-    });
-  }
-};
-
-// Add user payment method
-const addUserPaymentMethod = async (req, res) => {
-  try {
-    const userId = req.user.id;
-    const paymentData = req.body;
-
-    const { data: paymentMethod, error } = await supabase
-      .from('payment_methods')
-      .insert({
-        ...paymentData,
-        user_id: userId
-      })
-      .select()
-      .single();
-
-    if (error) {
-      throw new Error(error.message);
-    }
-
-    res.status(201).json({
-      status: 'success',
-      message: 'Payment method added successfully',
-      data: { paymentMethod }
-    });
-  } catch (error) {
-    res.status(400).json({
-      status: 'error',
-      message: error.message
-    });
-  }
-};
-
-// Delete user payment method
-const deleteUserPaymentMethod = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const userId = req.user.id;
-
-    const { error } = await supabase
-      .from('payment_methods')
-      .delete()
-      .eq('id', id)
-      .eq('user_id', userId);
-
-    if (error) {
-      throw new Error(error.message);
-    }
-
-    res.status(200).json({
-      status: 'success',
-      message: 'Payment method deleted successfully'
-    });
-  } catch (error) {
-    res.status(400).json({
-      status: 'error',
-      message: error.message
-    });
-  }
-};
-
 module.exports = {
   getUserProfile,
   updateUserProfile,
@@ -330,8 +243,5 @@ module.exports = {
   getUserAddresses,
   addUserAddress,
   updateUserAddress,
-  deleteUserAddress,
-  getUserPaymentMethods,
-  addUserPaymentMethod,
-  deleteUserPaymentMethod
+  deleteUserAddress
 };

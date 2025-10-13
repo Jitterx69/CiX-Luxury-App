@@ -90,10 +90,11 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   headerTitle: {
-    fontSize: FONTS.sizes.lg,
+    fontSize: FONTS.sizes['2xl'],
     fontFamily: FONTS.families.serif,
     fontWeight: '700',
     color: COLORS.text,
+    marginTop: -10,
   },
   searchInputContainer: {
     flexDirection: 'row',
