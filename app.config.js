@@ -72,9 +72,9 @@ export default {
             deploymentTarget: '15.1'
           },
           android: {
-            compileSdkVersion: 34,
-            targetSdkVersion: 34,
-            buildToolsVersion: '34.0.0'
+            compileSdkVersion: 35,
+            targetSdkVersion: 35,
+            buildToolsVersion: '35.0.0'
           }
         }
       ],
