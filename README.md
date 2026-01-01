@@ -238,3 +238,4 @@ For support, email support@cix.com or create an issue in the repository.
 ---
 
 **CiX - Where elegance becomes identity.**
+# CiX-Luxury-App
